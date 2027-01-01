@@ -19,6 +19,9 @@
   font-size: 17px;
   line-height: 1.35;
 }
+
+/* iOS meldet in der installierten App oben teils 0, obwohl die Seite unter der Statusleiste beginnt. */
+.iphone-app { --oben: max(env(safe-area-inset-top, 0px), 62px); }
 @media (prefers-color-scheme: dark) {
   :root {
     --grund: #0e1113;
@@ -63,9 +66,11 @@ label:has(.versteckt) { position: relative; cursor: pointer; }
 label:has(.versteckt:focus-visible) { outline: 3px solid #3b82f6; outline-offset: 2px; }
 
 /* ── Gerüst ─────────────────────────────────────────── */
+/* Der Scrollbereich beginnt unter der Statusleiste, damit nichts hinter Uhr und Dynamic Island rutscht. */
+.app, .ebene { padding-top: var(--oben); }
 .app { height: 100%; display: flex; flex-direction: column; }
 main { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; }
-main { padding: calc(var(--oben) + 10px) 14px 20px; display: flex; flex-direction: column; gap: 14px; }
+main { padding: 10px 14px 20px; display: flex; flex-direction: column; gap: 14px; }
 main > * { flex: none; }
 /* Ansichten, die sich über die Startseite legen */
 .ebene { position: fixed; inset: 0; z-index: 10; background: var(--grund); display: flex; flex-direction: column; }
@@ -102,7 +107,7 @@ main > .schiene { margin: 0 -14px; padding: 0 14px; }
 .album.neu { align-items: center; justify-content: center; gap: 8px; min-height: 120px; background: none; border: 2px dashed var(--linie-stark); color: var(--leise); font-weight: 600; }
 
 /* ── Großes Foto ────────────────────────────────────── */
-.betrachter header { display: flex; align-items: center; justify-content: space-between; padding: calc(var(--oben) + 8px) 14px 8px; }
+.betrachter header { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; }
 .betrachter footer { display: flex; align-items: center; gap: 10px; padding: 12px 14px calc(var(--unten) + 14px); min-height: 84px; }
 .betrachter footer > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .bahn { flex: 1; min-height: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
@@ -271,6 +276,5 @@ progress { width: 100%; height: 8px; accent-color: var(--akzent); }
   background: var(--tinte); color: var(--auf-tinte); font-size: 0.92rem; box-shadow: 0 6px 24px rgb(0 0 0 / 0.25);
 }
 .meldung button { min-height: 44px; padding: 0 6px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
-.aktualisierung { display: flex; align-items: center; gap: 12px; padding: calc(var(--oben) + 8px) var(--rand) 8px; background: var(--mulde); font-size: 0.9rem; }
+.aktualisierung { display: flex; align-items: center; gap: 12px; padding: 8px var(--rand); background: var(--mulde); font-size: 0.9rem; }
 .aktualisierung span { flex: 1; }
-.aktualisierung + main { --oben: 0px; }
