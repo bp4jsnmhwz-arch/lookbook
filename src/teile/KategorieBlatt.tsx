@@ -11,10 +11,9 @@ interface Props {
   schliesse: () => void
   /** Nach dem Anlegen, mit der neuen Id */
   angelegt?: (id: string) => void
-  geloescht?: () => void
 }
 
-export function KategorieBlatt({ kategorie, schliesse, angelegt, geloescht }: Props) {
+export function KategorieBlatt({ kategorie, schliesse, angelegt }: Props) {
   const [name, setName] = useState(kategorie?.name ?? '')
   const [fehler, setFehler] = useState<string>()
   const [loeschen, setLoeschen] = useState(false)
@@ -74,7 +73,6 @@ export function KategorieBlatt({ kategorie, schliesse, angelegt, geloescht }: Pr
           onJa={async () => {
             await loescheKategorie(kategorie!.id)
             schliesse()
-            geloescht?.()
           }}
         />
       )}

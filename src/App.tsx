@@ -21,7 +21,7 @@ function Aufgaben() {
     case 'bearbeiten':
       return <Bearbeiten key={a.outfitId} outfitId={a.outfitId} />
     case 'zuordnen':
-      return <Zuordnen key={a.outfitId} outfitId={a.outfitId} />
+      return <Zuordnen key={a.outfitIds.join()} outfitIds={a.outfitIds} fertig={a.fertig} />
     case 'backup':
       return <BackupBlatt />
     default:

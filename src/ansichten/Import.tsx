@@ -2,14 +2,12 @@ import { Check, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { legeOutfitsAn } from '../daten/aktionen'
 import { verarbeiteFoto, type Bild } from '../daten/bild'
-import { WAERMEN, type Waerme } from '../daten/typen'
 import { Blatt, Frage } from '../teile/Blatt'
-import { KategorieWahl, WaermeWahl, useKategorien } from '../teile/Felder'
+import { KategorieWahl, useKategorien } from '../teile/Felder'
 import { aufgabe, fehlertext, melde } from '../zustand'
 
 interface Zuordnung {
   kategorieIds: string[]
-  waerme?: Waerme
 }
 
 interface Posten extends Zuordnung {
@@ -71,7 +69,6 @@ export function Import({ dateien, vorschlag }: { dateien: File[]; vorschlag?: st
 
   // Was alle gemeinten Fotos teilen, erscheint als ausgewählt.
   const gemeinsame = (gemeint[0]?.kategorieIds ?? []).filter((k) => gemeint.every((p) => p.kategorieIds.includes(k)))
-  const waerme = gemeint.every((p) => p.waerme === gemeint[0]?.waerme) ? gemeint[0]?.waerme : undefined
   async function speichere() {
     if (gesperrt.current) return
     gesperrt.current = true
@@ -80,7 +77,7 @@ export function Import({ dateien, vorschlag }: { dateien: File[]; vorschlag?: st
       await legeOutfitsAn(
         posten.map((p) => ({
           bild: p.bild,
-          angaben: { kategorieIds: p.kategorieIds, favorit: false, notiz: '', ...(p.waerme && { waerme: p.waerme }) },
+          angaben: { kategorieIds: p.kategorieIds, favorit: false, notiz: '' },
         })),
       )
       schliesse()
@@ -134,7 +131,6 @@ export function Import({ dateien, vorschlag }: { dateien: File[]; vorschlag?: st
                   }))
                 }}
               />
-              <WaermeWahl wert={waerme} setze={(w) => aendere(() => ({ waerme: w }))} />
             </div>
           )}
           {fehler && (
@@ -169,7 +165,6 @@ export function Import({ dateien, vorschlag }: { dateien: File[]; vorschlag?: st
           const an = markiert.has(p.nr)
           const text = [
             ...(kategorien ?? []).filter((k) => p.kategorieIds.includes(k.id)).map((k) => k.name),
-            WAERMEN.find((w) => w.wert === p.waerme)?.name,
           ].filter(Boolean)
           return (
             <button

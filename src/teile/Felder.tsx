@@ -3,7 +3,6 @@ import { Heart } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { OutfitAngaben } from '../daten/aktionen'
 import { db } from '../daten/db'
-import { WAERMEN, type Waerme } from '../daten/typen'
 
 export const useKategorien = () => useLiveQuery(() => db.kategorien.orderBy('reihenfolge').toArray())
 
@@ -32,23 +31,6 @@ export function KategorieWahl({ gewaehlt, setze }: { gewaehlt: string[]; setze: 
   )
 }
 
-export function WaermeWahl({ wert, setze }: { wert?: Waerme; setze: (w?: Waerme) => void }) {
-  return (
-    <div className="segment" role="group" aria-label="Wärme">
-      {WAERMEN.map((w) => (
-        <button
-          type="button"
-          key={w.wert}
-          aria-pressed={wert === w.wert}
-          onClick={() => setze(wert === w.wert ? undefined : w.wert)}
-        >
-          {w.name}
-        </button>
-      ))}
-    </div>
-  )
-}
-
 export function Herz({ an, setze }: { an: boolean; setze: (an: boolean) => void }) {
   return (
     <button type="button" className="rund herz" aria-pressed={an} aria-label="Favorit" onClick={() => setze(!an)}>
@@ -67,19 +49,18 @@ export function OutfitFelder({ angaben, setze }: Props) {
     <div className="felder">
       <KategorieWahl gewaehlt={angaben.kategorieIds} setze={(kategorieIds) => setze({ ...angaben, kategorieIds })} />
       <div className="zeile">
-        <WaermeWahl wert={angaben.waerme} setze={(waerme) => setze({ ...angaben, waerme })} />
+        <input
+          className="eingabe"
+          type="text"
+          placeholder="Notiz (optional)"
+          aria-label="Notiz"
+          enterKeyHint="done"
+          value={angaben.notiz}
+          onChange={(e) => setze({ ...angaben, notiz: e.target.value })}
+          onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+        />
         <Herz an={angaben.favorit} setze={(favorit) => setze({ ...angaben, favorit })} />
       </div>
-      <input
-        className="eingabe"
-        type="text"
-        placeholder="Notiz (optional)"
-        aria-label="Notiz"
-        enterKeyHint="done"
-        value={angaben.notiz}
-        onChange={(e) => setze({ ...angaben, notiz: e.target.value })}
-        onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-      />
     </div>
   )
 }

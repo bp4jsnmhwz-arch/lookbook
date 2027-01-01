@@ -66,18 +66,15 @@ const { server, oeffne, testfotos, abzug, pruefer, bild, kamera, mediathek, DIST
   await dlg.locator('.kachel').nth(0).tap()
   await dlg.locator('.kachel').nth(1).tap()
   await dlg.getByRole('button', { name: 'Arbeiten', exact: true }).tap()
-  await dlg.getByRole('button', { name: 'Kalt', exact: true }).tap()
   await bild(seite, '04-import')
   await seite.getByText('13 Outfits speichern').tap()
   await seite.getByText('13 Outfits importiert').waitFor()
   d = await abzug(seite)
   const in_ = (name) => d.outfits.filter((o) => o.kategorieIds.includes(katId(name))).length
-  pruefe('Import: Album vorbelegt, einzeln ergänzt', in_('Elegant') === 13 && in_('Arbeiten') === 2 && d.outfits.filter((o) => o.waerme === 'kalt').length === 2)
+  pruefe('Import: Album vorbelegt, einzeln ergänzt', in_('Elegant') === 13 && in_('Arbeiten') === 2)
   pruefe('Album zeigt sofort alle', (await seite.locator('.raster .kachel').count()) === 13)
   await bild(seite, '05-album')
-  await knopf('Kalt').tap()
-  pruefe('Filter im Album', (await seite.locator('.raster .kachel').count()) === 2)
-  await knopf('Kalt').tap()
+  pruefe('Kalt, Mild und Warm gibt es nicht mehr', (await seite.getByText(/^(Kalt|Mild|Warm)$/).count()) === 0)
 
   // Großes Foto: an der richtigen Stelle, weiterwischen, löschen
   await seite.locator('.raster .kachel').nth(4).tap()

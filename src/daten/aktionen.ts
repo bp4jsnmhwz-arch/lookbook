@@ -1,12 +1,11 @@
 import { db, lies, neueId, startkategorien } from './db'
 import type { Bild } from './bild'
-import type { Kategorie, Outfit, Waerme } from './typen'
+import type { Kategorie, Outfit } from './typen'
 
 export interface OutfitAngaben {
   kategorieIds: string[]
   favorit: boolean
   notiz: string
-  waerme?: Waerme
 }
 
 export interface NeuesOutfit {
@@ -46,13 +45,15 @@ export async function legeOutfitsAn(neue: NeuesOutfit[]): Promise<string[]> {
 
 export const aendereOutfit = (id: string, angaben: Partial<OutfitAngaben>) => db.outfits.update(id, angaben)
 
-/** Ordnet das Outfit der Kategorie zu oder nimmt es wieder heraus */
-export const schalteKategorie = (outfitId: string, kategorieId: string) =>
-  db.outfits.where('id').equals(outfitId).modify((o) => {
-    o.kategorieIds = o.kategorieIds.includes(kategorieId)
-      ? o.kategorieIds.filter((k) => k !== kategorieId)
-      : [...o.kategorieIds, kategorieId]
-  })
+/** Legt Outfits in eine Kategorie (drin) oder nimmt sie heraus. Andere Kategorien bleiben. */
+export const setzeKategorie = (outfitIds: string[], kategorieId: string, drin: boolean) =>
+  db.outfits
+    .where('id')
+    .anyOf(outfitIds)
+    .modify((o) => {
+      const andere = o.kategorieIds.filter((k) => k !== kategorieId)
+      o.kategorieIds = drin ? [...andere, kategorieId] : andere
+    })
 
 export async function ersetzeFoto(outfitId: string, bild: Bild) {
   const [foto, vorschau] = await Promise.all([bild.foto.arrayBuffer(), bild.vorschau.arrayBuffer()])

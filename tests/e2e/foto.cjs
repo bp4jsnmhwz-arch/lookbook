@@ -38,11 +38,10 @@ const { server, oeffne, testfotos, abzug, pruefer, bild, mediathek, DIST } = req
   await mediathek(seite).setInputFiles(await testfotos(8))
   await seite.locator('dialog').getByRole('button', { name: 'Elegant' }).tap()
   const frueh = await seite.getByText('wird gelesen').isVisible()
-  await seite.locator('dialog').getByRole('button', { name: 'Kalt' }).tap()
   await seite.getByText('8 Outfits speichern').tap()
   await seite.getByText('8 Outfits importiert').waitFor()
   const imp = (await abzug(seite)).outfits
-  pruefe('„Für alle“ gilt auch für noch nicht gelesene Fotos', frueh && imp.length === 8 && imp.every((o) => o.kategorieIds.length === 1 && o.waerme === 'kalt'))
+  pruefe('„Für alle“ gilt auch für noch nicht gelesene Fotos', frueh && imp.length === 8 && imp.every((o) => o.kategorieIds.length === 1))
   await seite.locator('.album').filter({ hasText: 'Elegant' }).tap()
   const kachel = seite.locator('.raster .kachel').first()
   await kachel.locator('img').waitFor()

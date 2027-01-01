@@ -50,7 +50,6 @@ function Formular({ outfit }: { outfit: Outfit }) {
     kategorieIds: outfit.kategorieIds,
     favorit: outfit.favorit,
     notiz: outfit.notiz,
-    waerme: outfit.waerme,
   })
   const [neu, setNeu] = useState<NeuesFoto>()
   const [schnitt, setSchnitt] = useState<Blob>()

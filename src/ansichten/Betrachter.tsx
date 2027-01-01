@@ -3,7 +3,7 @@ import { ChevronLeft, Pencil } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { aendereOutfit } from '../daten/aktionen'
 import { db } from '../daten/db'
-import { WAERMEN, type Outfit } from '../daten/typen'
+import type { Outfit } from '../daten/typen'
 import { zurueck } from '../router'
 import { Bild } from '../teile/Bild'
 import { Herz, useKategorien } from '../teile/Felder'
@@ -39,10 +39,9 @@ export function Betrachter({ ids: anfang, start }: Props) {
   const aktuelles = outfits?.[Math.min(stelle, outfits.length - 1)]
   const merkmale = aktuelles && [
     ...(kategorien ?? []).filter((k) => aktuelles.kategorieIds.includes(k.id)).map((k) => k.name),
-    ...WAERMEN.filter((w) => w.wert === aktuelles.waerme).map((w) => w.name),
   ]
 
-  const lang = useLangDruck(() => aktuelles && aufgabe.setze({ art: 'zuordnen', outfitId: aktuelles.id }))
+  const lang = useLangDruck(() => aktuelles && aufgabe.setze({ art: 'zuordnen', outfitIds: [aktuelles.id] }))
 
   return (
     <div className="ebene betrachter">

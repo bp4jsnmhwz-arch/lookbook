@@ -11,6 +11,7 @@ export interface Outfit {
   kategorieIds: string[]
   favorit: boolean
   notiz: string
+  /** Nur noch für alte Daten und Backups, die App zeigt und setzt es nicht mehr */
   waerme?: Waerme
   /** Zeitstempel in Millisekunden */
   erstelltAm: number

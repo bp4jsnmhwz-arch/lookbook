@@ -75,6 +75,9 @@ main > * { flex: none; }
 /* Ansichten, die sich über die Startseite legen */
 .ebene { position: fixed; inset: 0; z-index: 10; background: var(--grund); display: flex; flex-direction: column; }
 .kopfzeile { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+/* Beim Auswählen bleiben Anzahl und „Auswahl beenden“ sichtbar. */
+.kopfzeile.fest { position: sticky; top: 0; z-index: 1; margin: 0 -14px; padding: 10px 14px 6px; background: var(--grund); }
+main:has(> .kopfzeile.fest) { padding-top: 0; }
 .kopfzeile h1 { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .kopfzeile .rund, .betrachter .rund, .leiste .rund, main > .schiene .chip { background: var(--flaeche); }
 main > .schiene .chip[aria-pressed='true'] { background: var(--akzent); }
@@ -129,6 +132,10 @@ main > .schiene { margin: 0 -14px; padding: 0 14px; }
 .ziel { display: flex; align-items: center; justify-content: center; gap: 6px; }
 .ziel[aria-pressed='true'] { background: var(--akzent); color: #fff; }
 .blatt-inhalt > .ziele { max-height: none; }
+
+.ziel[aria-pressed='mixed'] { box-shadow: inset 0 0 0 2.5px var(--akzent); }
+.stapelbild { display: flex; flex: none; }
+.stapelbild .daumenbild + .daumenbild { margin-left: -40px; box-shadow: -2px 0 0 var(--grund); }
 
 /* ── Foto ändern ────────────────────────────────────── */
 .daumenbild { flex: none; width: 66px; aspect-ratio: 3 / 4; border-radius: 12px; }
@@ -210,6 +217,10 @@ progress { width: 100%; height: 8px; accent-color: var(--akzent); }
 .kachel .marke { position: absolute; right: 9px; bottom: 9px; color: #fff; filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.55)); }
 .kachel[aria-pressed='true'] { box-shadow: inset 0 0 0 4px var(--akzent); }
 .kachel[aria-pressed='true'] .bild { opacity: 0.6; }
+.kreis {
+  position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border-radius: 50%;
+  border: 2px solid #fff; background: rgb(0 0 0 / 0.22);
+}
 .haken {
   position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border-radius: 50%;
   display: grid; place-items: center; background: var(--akzent); color: #fff;

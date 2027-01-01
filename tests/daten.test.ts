@@ -237,13 +237,16 @@ describe('Zuschneiden', () => {
   })
 })
 
-it('schaltet Kategorien einzeln um', async () => {
-  const id = await anlegen('x')
-  const k = (await db.kategorien.toArray())[0]!.id
-  const vorher = (await db.outfits.get(id))!.kategorieIds
-  await a.schalteKategorie(id, k)
-  const mit = (await db.outfits.get(id))!.kategorieIds
-  await a.schalteKategorie(id, k)
-  expect(mit.includes(k)).toBe(!vorher.includes(k))
-  expect([...(await db.outfits.get(id))!.kategorieIds].sort()).toEqual([...vorher].sort())
+it('legt mehrere Outfits gemeinsam in eine Kategorie, ohne andere Angaben zu ändern', async () => {
+  const [k, l] = (await db.kategorien.orderBy('reihenfolge').toArray()).map((x) => x.id)
+  const eins = await anlegen('1', undefined, { kategorieIds: [l!], notiz: 'bleibt' })
+  const zwei = await anlegen('2', undefined, { kategorieIds: [k!] })
+  const drei = await anlegen('3', undefined, { kategorieIds: [] })
+  await db.outfits.update(eins, { waerme: 'kalt' }) // Altbestand aus früheren Versionen
+  const kat = async (id: string) => (await db.outfits.get(id))!.kategorieIds
+  await a.setzeKategorie([eins, zwei], k!, true)
+  expect([await kat(eins), await kat(zwei), await kat(drei)]).toEqual([[l, k], [k], []])
+  await a.setzeKategorie([eins, zwei], k!, false)
+  expect([await kat(eins), await kat(zwei), await kat(drei)]).toEqual([[l], [], []])
+  expect(await db.outfits.get(eins)).toMatchObject({ notiz: 'bleibt', waerme: 'kalt' })
 })
