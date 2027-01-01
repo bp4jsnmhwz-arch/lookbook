@@ -60,10 +60,9 @@ export function Herz({ an, setze }: { an: boolean; setze: (an: boolean) => void 
 interface Props {
   angaben: OutfitAngaben
   setze: (a: OutfitAngaben) => void
-  waermeHinweis?: string
 }
 
-export function OutfitFelder({ angaben, setze, waermeHinweis }: Props) {
+export function OutfitFelder({ angaben, setze }: Props) {
   return (
     <div className="felder">
       <KategorieWahl gewaehlt={angaben.kategorieIds} setze={(kategorieIds) => setze({ ...angaben, kategorieIds })} />
@@ -71,7 +70,6 @@ export function OutfitFelder({ angaben, setze, waermeHinweis }: Props) {
         <WaermeWahl wert={angaben.waerme} setze={(waerme) => setze({ ...angaben, waerme })} />
         <Herz an={angaben.favorit} setze={(favorit) => setze({ ...angaben, favorit })} />
       </div>
-      {waermeHinweis && <p className="leise klein">{waermeHinweis}</p>}
       <input
         className="eingabe"
         type="text"

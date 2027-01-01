@@ -1,19 +1,25 @@
+import { X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { legeOutfitsAn, type OutfitAngaben } from '../daten/aktionen'
+import { legeOutfitsAn } from '../daten/aktionen'
 import type { Bild } from '../daten/bild'
-import { heute, tagLang } from '../daten/datum'
-import type { Tag } from '../daten/typen'
-import { useWetter, waermeAus } from '../daten/wetter'
 import { Blatt, Frage } from '../teile/Blatt'
-import { OutfitFelder } from '../teile/Felder'
-import { aufgabe, fehlertext, melde, wetterFuer, wetterNachtragen } from '../zustand'
+import { useKategorien } from '../teile/Felder'
+import { KategorieBlatt } from '../teile/KategorieBlatt'
+import { aufgabe, fehlertext, melde } from '../zustand'
 
-export function Speichern({ url, bild, datum }: { url: string; bild: Promise<Bild>; datum: Tag }) {
-  const { wetter } = useWetter()
-  const [angaben, setAngaben] = useState<OutfitAngaben>({ kategorieIds: [], favorit: false, notiz: '' })
-  const [waermeBeruehrt, setWaermeBeruehrt] = useState(false)
+interface Props {
+  url: string
+  bild: Promise<Bild>
+  kamera: boolean
+  vorschlag?: string
+}
+
+/** Ein Tipp auf die Kategorie speichert. Alles andere lässt sich später ergänzen. */
+export function Speichern({ url, bild, kamera, vorschlag }: Props) {
+  const kategorien = useKategorien()
   const [fehler, setFehler] = useState<string>()
   const [fragen, setFragen] = useState(false)
+  const [neu, setNeu] = useState(false)
   const [laeuft, setLaeuft] = useState(false)
   const gesperrt = useRef(false)
 
@@ -21,30 +27,24 @@ export function Speichern({ url, bild, datum }: { url: string; bild: Promise<Bil
     bild.catch((e) => setFehler(fehlertext(e)))
   }, [bild])
 
-  const vorschlag = datum === heute() && wetter && !waermeBeruehrt ? waermeAus(wetter.hoch) : undefined
-  const vollstaendig = { ...angaben, waerme: waermeBeruehrt ? angaben.waerme : vorschlag }
-
   const schliesse = () => {
     aufgabe.setze(null)
     URL.revokeObjectURL(url)
   }
 
-  async function speichere() {
+  async function speichere(kategorieId?: string, name?: string) {
     if (gesperrt.current) return // Doppeltipp legt kein zweites Outfit an
     gesperrt.current = true
     setLaeuft(true)
     try {
-      const { waerme, ...rest } = vollstaendig
-      const [neu] = await legeOutfitsAn([
-        {
-          bild: await bild,
-          angaben: { ...rest, notiz: rest.notiz.trim(), ...(waerme && { waerme }) },
-          getragen: { datum, ...wetterFuer(datum) },
-        },
+      const [id] = await legeOutfitsAn([
+        { bild: await bild, angaben: { kategorieIds: kategorieId ? [kategorieId] : [], favorit: false, notiz: '' } },
       ])
-      wetterNachtragen(neu!.tragenId!, datum)
       schliesse()
-      melde('Outfit gespeichert.')
+      melde(name ? `In „${name}“ gespeichert.` : 'Gespeichert.', {
+        name: 'Ergänzen',
+        tue: () => aufgabe.setze({ art: 'bearbeiten', outfitId: id! }),
+      })
     } catch (e) {
       setFehler(fehlertext(e))
       gesperrt.current = false
@@ -55,40 +55,53 @@ export function Speichern({ url, bild, datum }: { url: string; bild: Promise<Bil
   return (
     <Blatt
       voll
-      titel={datum === heute() ? 'Heute' : tagLang(datum)}
+      ohneKopf
+      titel="Wohin damit?"
       schliesse={() => setFragen(true)}
       fuss={
         <>
+          <h2>Wohin damit?</h2>
           {fehler && (
             <p className="fehler" role="alert">
               {fehler}
             </p>
           )}
-          <button className="knopf haupt breit" disabled={laeuft} onClick={speichere}>
-            {laeuft ? 'Speichert …' : 'Speichern'}
+          <div className="ziele">
+            {kategorien?.map((k) => (
+              <button
+                key={k.id}
+                className={k.id === vorschlag ? 'ziel vorschlag' : 'ziel'}
+                disabled={laeuft}
+                onClick={() => speichere(k.id, k.name)}
+              >
+                {k.name}
+              </button>
+            ))}
+            <button className="ziel neu" disabled={laeuft} onClick={() => setNeu(true)}>
+              Neu
+            </button>
+          </div>
+          <button className="text leise" disabled={laeuft} onClick={() => speichere()}>
+            Ohne Kategorie speichern
           </button>
         </>
       }
     >
-      <div className="speichern">
-        <div className="speichern-foto">
-          <img src={url} alt="Aufgenommenes Foto" />
-        </div>
-        <OutfitFelder
-          angaben={vollstaendig}
-          setze={(a) => {
-            if (a.waerme !== vollstaendig.waerme) setWaermeBeruehrt(true)
-            setAngaben(a)
-          }}
-          waermeHinweis={vorschlag && `Wärme vorgeschlagen nach dem Tageshoch von ${wetter!.hoch} °C`}
-        />
-      </div>
+      <img className="aufnahme" src={url} alt="Neues Foto" />
+      <button className="rund schwebend" onClick={() => setFragen(true)} aria-label="Schließen">
+        <X />
+      </button>
+      {neu && <KategorieBlatt schliesse={() => setNeu(false)} angelegt={(id) => void speichere(id)} />}
       {fragen && (
         <Frage
           titel="Foto verwerfen?"
-          text="Das Foto liegt nur hier, nicht in deiner Fotos-App. Es ist danach weg."
+          text={
+            kamera
+              ? 'Das Foto liegt nur hier, nicht in deiner Fotos-App. Es ist danach weg.'
+              : 'Es wird nichts gespeichert. Das Foto in deiner Fotos-App bleibt erhalten.'
+          }
           ja="Verwerfen"
-          nein="Weiter bearbeiten"
+          nein="Weiter"
           onJa={schliesse}
           onNein={() => setFragen(false)}
         />

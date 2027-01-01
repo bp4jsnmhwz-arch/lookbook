@@ -1,22 +1,20 @@
 import { useSyncExternalStore } from 'react'
-import type { Tag } from './daten/typen'
-
-export const TABS = ['heute', 'outfits', 'kalender', 'mehr'] as const
-export type Tab = (typeof TABS)[number]
 
 export interface Ort {
-  tab: Tab
-  ueber?: { art: 'outfit'; id: string; tag?: Tag } | { art: 'inspirieren' }
+  /** Kategorie-Id oder „alle“, „favoriten“, „ohne“ */
+  album?: string
+  outfit?: string
+  mischen?: boolean
+  mehr?: boolean
 }
 
 /** Hash-Adressen funktionieren auf GitHub Pages ohne Serverregeln, auch offline. */
 function lese(hash: string): Ort {
-  const [pfad = '', suche = ''] = hash.replace(/^#\/?/, '').split('?')
-  const [tab, art, id] = pfad.split('/')
-  const ort: Ort = { tab: TABS.find((t) => t === tab) ?? 'heute' }
-  if (art === 'outfit' && id) ort.ueber = { art, id, tag: new URLSearchParams(suche).get('tag') ?? undefined }
-  if (art === 'inspirieren') ort.ueber = { art }
-  return ort
+  const [a, b, c, d] = hash.replace(/^#\/?/, '').split('/')
+  if (a === 'mehr') return { mehr: true }
+  if (a !== 'album' || !b) return {}
+  if (c === 'mischen') return { album: b, mischen: true }
+  return c === 'outfit' && d ? { album: b, outfit: d } : { album: b }
 }
 
 let hash = location.hash
@@ -28,7 +26,7 @@ function aktuell(): Ort {
     hash = location.hash
     ort = lese(hash)
     // Auch nach der Zurück-Geste von iOS stimmt der Zähler wieder.
-    if (!ort.ueber) tiefe = 0
+    if (!ort.album && !ort.mehr) tiefe = 0
   }
   return ort
 }
@@ -40,21 +38,22 @@ const abonniere = (h: () => void) => {
 
 export const useOrt = () => useSyncExternalStore(abonniere, aktuell)
 
-/** Tabs ersetzen den Verlauf, damit die Zurück-Geste nicht durch alte Tabs blättert. */
-export function zuTab(tab: Tab) {
-  tiefe = 0
-  location.replace(`#/${tab}`)
+function gehe(pfad: string) {
+  tiefe++
+  location.hash = `#/${pfad}`
 }
 
-export function oeffne(ueber: NonNullable<Ort['ueber']>) {
-  tiefe++
-  const ziel = ueber.art === 'outfit' ? `outfit/${ueber.id}${ueber.tag ? `?tag=${ueber.tag}` : ''}` : ueber.art
-  location.hash = `#/${aktuell().tab}/${ziel}`
-}
+export const zeigeAlbum = (album: string) => gehe(`album/${album}`)
+export const zeigeOutfit = (album: string, outfit: string) => gehe(`album/${album}/outfit/${outfit}`)
+export const zeigeGemischt = (album: string) => gehe(`album/${album}/mischen`)
+export const zeigeMehr = () => gehe('mehr')
 
 export function zurueck() {
   if (tiefe > 0) {
     tiefe--
     history.back()
-  } else zuTab(aktuell().tab)
+    return
+  }
+  const { album, outfit, mischen } = aktuell()
+  location.replace(album && (outfit || mischen) ? `#/album/${album}` : '#/')
 }

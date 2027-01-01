@@ -1,12 +1,14 @@
 :root {
   color-scheme: light dark;
-  --grund: #f6f6f7;
+  --grund: #e9edf0;
   --flaeche: #ffffff;
-  --mulde: #e9eaec;
+  --mulde: #dce1e5;
   --tinte: #16181b;
   --leise: #5c6169;
-  --linie: #dfe0e4;
+  --linie: #d6dade;
+  --linie-stark: #a9b0b7;
   --auf-tinte: #ffffff;
+  --akzent: #2446d8;
   --herz: #d92d4b;
   --gefahr: #b3261e;
   --warnung: #fff3d6;
@@ -19,13 +21,15 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --grund: #101113;
+    --grund: #0e1113;
     --flaeche: #1b1d20;
     --mulde: #26292d;
     --tinte: #f1f2f3;
     --leise: #a3a8b0;
-    --linie: #2e3136;
+    --linie: #2a2f33;
+    --linie-stark: #555c63;
     --auf-tinte: #16181b;
+    --akzent: #4763ee;
     --herz: #ff6078;
     --gefahr: #ff8a80;
     --warnung: #3a3017;
@@ -61,22 +65,62 @@ label:has(.versteckt:focus-visible) { outline: 3px solid #3b82f6; outline-offset
 /* ── Gerüst ─────────────────────────────────────────── */
 .app { height: 100%; display: flex; flex-direction: column; }
 main { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; }
-nav {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  background: var(--flaeche);
-  border-top: 1px solid var(--linie);
-  padding: 0 8px var(--unten);
+main { padding: calc(var(--oben) + 10px) 14px 20px; display: flex; flex-direction: column; gap: 14px; }
+main > * { flex: none; }
+/* Ansichten, die sich über die Startseite legen */
+.ebene { position: fixed; inset: 0; z-index: 10; background: var(--grund); display: flex; flex-direction: column; }
+.kopfzeile { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+.kopfzeile h1 { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.kopfzeile .rund, .betrachter .rund, .leiste .rund, main > .schiene .chip { background: var(--flaeche); }
+main > .schiene .chip[aria-pressed='true'] { background: var(--akzent); }
+main > .schiene { margin: 0 -14px; padding: 0 14px; }
+.leiste {
+  display: flex; align-items: center; gap: 12px; padding: 10px 14px calc(var(--unten) + 10px);
+  background: var(--grund); border-top: 1px solid var(--linie);
 }
-nav button {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  min-height: 54px; font-size: 0.7rem; font-weight: 550; color: var(--leise);
-}
-nav button[aria-current] { color: var(--tinte); }
-nav button[aria-current] svg { stroke-width: 2.5; }
-.seite { padding: calc(var(--oben) + 12px) var(--rand) 20px; display: flex; flex-direction: column; gap: 14px; }
-.kopfzeile { display: flex; align-items: center; gap: 8px; min-height: 44px; }
-.kopfzeile h1 { flex: 1; }
+.leiste .knopf { flex: 1; min-height: 56px; border-radius: 28px; font-size: 1.05rem; }
+.rund.gross { width: 56px; height: 56px; }
+.hinweis u { font-weight: 650; text-underline-offset: 3px; }
+.hinweis { background: var(--warnung); min-height: 44px; padding: 10px 14px; border-radius: 14px; text-align: left; font-size: 0.9rem; }
+.willkommen { color: var(--leise); text-wrap: pretty; }
+
+/* ── Alben ──────────────────────────────────────────── */
+.alben { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.album { display: flex; flex-direction: column; border-radius: 20px; overflow: hidden; background: var(--flaeche); text-align: left; }
+.album:active { opacity: 0.75; }
+.collage { width: 100%; aspect-ratio: 1; overflow: hidden; display: grid; gap: 3px; grid-template: minmax(0, 1fr) minmax(0, 1fr) / 2fr 1fr; }
+.collage .bild { position: relative; aspect-ratio: auto; width: 100%; height: 100%; min-width: 0; min-height: 0; }
+.collage img { position: absolute; inset: 0; width: 100%; height: 100%; object-position: 50% 30%; }
+.collage .bild:first-child { grid-row: 1 / 3; }
+.collage[data-anzahl='2'] { grid-template: 1fr / 1fr 1fr; }
+.collage[data-anzahl='1'] { grid-template: 1fr / 1fr; }
+.collage[data-anzahl='2'] .bild, .collage[data-anzahl='1'] .bild { grid-row: auto; }
+.collage[data-anzahl='0'] { grid-template: 1fr / 1fr; place-items: center; background: var(--mulde); color: var(--leise); }
+.albumname { width: 100%; min-height: 50px; padding: 8px 14px; display: flex; align-items: center; gap: 8px; font-weight: 650; }
+.albumname span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.albumname .leise { font-weight: 500; font-size: 0.9rem; }
+.album.neu { align-items: center; justify-content: center; gap: 8px; min-height: 120px; background: none; border: 2px dashed var(--linie-stark); color: var(--leise); font-weight: 600; }
+
+/* ── Großes Foto ────────────────────────────────────── */
+.betrachter header { display: flex; align-items: center; justify-content: space-between; padding: calc(var(--oben) + 8px) 14px 8px; }
+.betrachter footer { display: flex; align-items: center; gap: 10px; padding: 12px 14px calc(var(--unten) + 14px); min-height: 84px; }
+.betrachter footer > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.bahn { flex: 1; min-height: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
+.bahn::-webkit-scrollbar { display: none; }
+.karte { flex: 0 0 100%; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; background: none; }
+.karte img { object-fit: contain; }
+.karte.ende { display: flex; }
+
+/* ── Wohin damit? ───────────────────────────────────── */
+.blatt-inhalt:has(> .aufnahme) { padding: 0; position: relative; background: var(--mulde); }
+.aufnahme { position: absolute; width: 100%; height: 100%; object-fit: contain; }
+.schwebend { position: absolute; top: calc(var(--oben) + 10px); left: 14px; background: var(--flaeche); }
+.ziele { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-height: 42vh; overflow-y: auto; }
+.ziel { min-height: 60px; padding: 6px; border-radius: 16px; background: var(--mulde); font-weight: 650; overflow-wrap: anywhere; }
+.ziel:active { background: var(--akzent); color: #fff; }
+.ziel:disabled { opacity: 0.5; }
+.ziel.vorschlag { box-shadow: inset 0 0 0 2.5px var(--akzent); }
+.ziel.neu { background: none; border: 2px dashed var(--linie-stark); color: var(--leise); }
 
 /* ── Bedienelemente ─────────────────────────────────── */
 .knopf {
@@ -87,7 +131,7 @@ nav button[aria-current] svg { stroke-width: 2.5; }
 .knopf svg { flex: none; width: 20px; }
 .knopf:active, .rund:active, .chip:active { opacity: 0.65; }
 .knopf:disabled { opacity: 0.45; }
-.knopf.haupt { background: var(--tinte); color: var(--auf-tinte); }
+.knopf.haupt { background: var(--akzent); color: #fff; }
 .knopf.gefahr { background: #b3261e; color: #fff; }
 .gefahrtext { color: var(--gefahr) !important; }
 .knopf.breit { width: 100%; }
@@ -105,7 +149,7 @@ nav button[aria-current] svg { stroke-width: 2.5; }
   min-height: 44px; padding: 0 16px; border-radius: 22px;
   background: var(--mulde); font-weight: 550; white-space: nowrap;
 }
-.chip[aria-pressed='true'], .segment button[aria-pressed='true'] { background: var(--tinte); color: var(--auf-tinte); }
+.chip[aria-pressed='true'], .segment button[aria-pressed='true'] { background: var(--akzent); color: #fff; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .schiene { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
 .schiene::-webkit-scrollbar { display: none; }
@@ -122,12 +166,9 @@ nav button[aria-current] svg { stroke-width: 2.5; }
 .zeile { display: flex; align-items: center; gap: 12px; }
 .paar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .stapel { display: flex; flex-direction: column; gap: 10px; }
-.schalter { display: flex; align-items: center; gap: 10px; min-height: 44px; }
-.schalter input { width: 22px; height: 22px; accent-color: var(--tinte); }
-.datumszeile { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
 .fehler { color: var(--gefahr); }
 .warnung { background: var(--warnung); padding: 12px 14px; border-radius: 12px; }
-progress { width: 100%; height: 8px; accent-color: var(--tinte); }
+progress { width: 100%; height: 8px; accent-color: var(--akzent); }
 
 /* ── Bilder ─────────────────────────────────────────── */
 .bild { background: var(--mulde); overflow: hidden; }
@@ -137,77 +178,20 @@ progress { width: 100%; height: 8px; accent-color: var(--tinte); }
 .kachel { position: relative; aspect-ratio: 3 / 4; border-radius: 12px; overflow: hidden; contain: strict; }
 .kachel .bild { width: 100%; height: 100%; }
 .kachel .marke { position: absolute; right: 9px; bottom: 9px; color: #fff; filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.55)); }
-.kachel[aria-pressed='true'] { box-shadow: inset 0 0 0 4px var(--tinte); }
+.kachel[aria-pressed='true'] { box-shadow: inset 0 0 0 4px var(--akzent); }
 .kachel[aria-pressed='true'] .bild { opacity: 0.6; }
 .haken {
   position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border-radius: 50%;
-  display: grid; place-items: center; background: var(--tinte); color: var(--auf-tinte);
+  display: grid; place-items: center; background: var(--akzent); color: #fff;
 }
 .kacheltext {
   position: absolute; inset: auto 0 0; padding: 16px 7px 6px; font-size: 0.72rem; line-height: 1.25; text-align: left;
   color: #fff; background: linear-gradient(transparent, rgb(0 0 0 / 0.72));
 }
 .kacheltext span { display: block; }
-.filter { display: flex; flex-direction: column; gap: 8px; margin: 0 calc(-1 * var(--rand)); }
-.filter .schiene { padding: 0 var(--rand); }
 .leer { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; flex: 1; padding: 48px 20px; text-align: center; }
 .leer p { color: var(--leise); max-width: 30ch; text-wrap: pretty; }
 .leer .knopf { margin-top: 10px; }
-
-/* ── Heute ──────────────────────────────────────────── */
-.heute { height: 100%; }
-.heute header { display: flex; flex-direction: column; gap: 2px; }
-.wetter { display: flex; align-items: center; gap: 7px; min-height: 44px; text-align: left; }
-.hinweis u { font-weight: 650; text-underline-offset: 3px; }
-.hinweis { background: var(--warnung); min-height: 44px; padding: 10px 14px; border-radius: 12px; text-align: left; font-size: 0.9rem; }
-.sucher {
-  flex: 1; min-height: 200px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
-  border-radius: 20px; text-align: center; font-size: 1.1rem;
-  /* Vier Sucherecken wie im Kamerabild */
-  --e: var(--tinte);
-  background:
-    linear-gradient(var(--e), var(--e)) 22px 22px / 30px 2px, linear-gradient(var(--e), var(--e)) 22px 22px / 2px 30px,
-    linear-gradient(var(--e), var(--e)) calc(100% - 22px) 22px / 30px 2px, linear-gradient(var(--e), var(--e)) calc(100% - 22px) 22px / 2px 30px,
-    linear-gradient(var(--e), var(--e)) 22px calc(100% - 22px) / 30px 2px, linear-gradient(var(--e), var(--e)) 22px calc(100% - 22px) / 2px 30px,
-    linear-gradient(var(--e), var(--e)) calc(100% - 22px) calc(100% - 22px) / 30px 2px, linear-gradient(var(--e), var(--e)) calc(100% - 22px) calc(100% - 22px) / 2px 30px,
-    var(--flaeche);
-  background-repeat: no-repeat;
-}
-.sucher:active { opacity: 0.75; }
-.sucher .leise { font-size: 0.9rem; }
-.ausloeser {
-  display: grid; place-items: center; width: 92px; height: 92px; margin-bottom: 10px; border-radius: 50%;
-  background: var(--tinte); color: var(--auf-tinte); box-shadow: 0 0 0 5px var(--flaeche), 0 0 0 7px var(--tinte);
-}
-.heute-fotos { flex: 1; min-height: 200px; display: flex; gap: 6px; overflow-x: auto; border-radius: 20px; scrollbar-width: none; }
-.heute-fotos button { flex: 1 0 100%; height: 100%; border-radius: 20px; overflow: hidden; }
-.heute-fotos[data-anzahl='2'] button { flex-basis: calc(50% - 3px); }
-.heute-fotos .bild { height: 100%; }
-.status { text-align: center; font-size: 0.9rem; color: var(--leise); margin: -6px 0; }
-.heute-aktionen { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.heute-aktionen .knopf { padding: 8px 6px; gap: 6px; font-size: 0.95rem; white-space: nowrap; }
-.heute-aktionen .breit { grid-column: 1 / -1; }
-
-/* ── Detail und Inspiration (über den Tabs) ─────────── */
-.ueber { position: fixed; inset: 0; z-index: 10; background: var(--grund); display: flex; flex-direction: column; }
-.ueber > .zurueck { margin: calc(var(--oben) + 8px) 12px 0; }
-.detail { flex: 1; overflow-y: auto; overscroll-behavior-y: contain; }
-.detail-foto { width: 100%; aspect-ratio: 3 / 4; }
-.detail-foto img { object-fit: contain; }
-.detail-text { padding: 14px var(--rand) 24px; display: flex; flex-direction: column; gap: 12px; }
-.detail-text .merkmale { flex: 1; font-weight: 600; }
-.detail-kopf { position: absolute; top: calc(var(--oben) + 8px); left: 12px; right: 12px; display: flex; justify-content: space-between; pointer-events: none; }
-.detail-kopf .rund { pointer-events: auto; background: var(--flaeche); box-shadow: 0 1px 6px rgb(0 0 0 / 0.18); }
-.detail-fuss { display: flex; gap: 10px; padding: 10px var(--rand) calc(var(--unten) + 10px); border-top: 1px solid var(--linie); background: var(--flaeche); }
-.detail-fuss .knopf { flex: 1; padding: 8px 10px; }
-.inspirieren header { display: flex; align-items: center; gap: 8px; padding: calc(var(--oben) + 8px) 12px 8px; }
-.inspirieren header .schiene { flex: 1; min-width: 0; }
-.inspirieren footer { padding: 10px var(--rand) calc(var(--unten) + 14px); }
-.bahn { flex: 1; min-height: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
-.bahn::-webkit-scrollbar { display: none; }
-.karte { flex: 0 0 100%; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; background: none; }
-.karte img { object-fit: contain; }
-.karte.ende { display: flex; }
 
 /* ── Listen ─────────────────────────────────────────── */
 .liste { background: var(--flaeche); border-radius: 14px; overflow: hidden; }
@@ -225,24 +209,9 @@ progress { width: 100%; height: 8px; accent-color: var(--tinte); }
   display: grid; place-items: center; background: var(--mulde); font-size: 0.85rem; font-weight: 650;
 }
 
-/* ── Kalender ───────────────────────────────────────── */
-.kalender h1 { font-size: 1.35rem; white-space: nowrap; }
-.wochentage, .monat { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
-.wochentage { text-align: center; font-size: 0.75rem; color: var(--leise); margin-bottom: -8px; }
-.tag { position: relative; aspect-ratio: 3 / 4.4; min-height: 44px; border-radius: 8px; overflow: hidden; background: var(--flaeche); }
-.tag:disabled { background: none; color: var(--leise); opacity: 0.6; }
-.tag .bild { position: absolute; inset: 0; }
-.tageszahl { position: absolute; top: 4px; left: 6px; font-size: 0.8rem; font-weight: 600; }
-.bild ~ .tageszahl, .mehrzahl { color: #fff; text-shadow: 0 0 4px rgb(0 0 0 / 0.9), 0 0 2px rgb(0 0 0 / 0.9); }
-.mehrzahl { position: absolute; bottom: 4px; right: 5px; font-size: 0.75rem; font-weight: 700; }
-.tag[aria-current] { box-shadow: 0 0 0 2px var(--tinte); }
-.tagesliste { display: flex; flex-direction: column; gap: 10px; }
-.tagesliste li { display: flex; align-items: center; gap: 12px; }
-.tagesliste li > span { flex: 1; font-size: 0.9rem; }
-.tagesbild { width: 72px; height: 96px; border-radius: 10px; overflow: hidden; }
-.tagesbild .bild { height: 100%; }
-.eintrag { display: grid; grid-template-columns: 110px 1fr; gap: 14px; align-items: start; }
-.eintrag-bild { aspect-ratio: 3 / 4; border-radius: 12px; }
+.sortiert li { display: flex; }
+.sortiert .pfeil { flex: none; width: 48px; padding: 0; justify-content: center; }
+.sortiert .pfeil:disabled { opacity: 0.25; }
 
 /* ── Blätter ────────────────────────────────────────── */
 .blatt {
@@ -262,9 +231,6 @@ progress { width: 100%; height: 8px; accent-color: var(--tinte); }
 .blatt-inhalt > * { flex: none; }
 .blatt-inhalt > .leer { flex: 1 0 auto; }
 .blatt-fuss { padding: 10px var(--rand) calc(var(--unten) + 12px); display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--linie); background: var(--flaeche); }
-.blatt-inhalt > .speichern { flex: 1 0 auto; display: flex; flex-direction: column; gap: 14px; }
-.speichern-foto { flex: 1 1 0; min-height: 260px; position: relative; border-radius: 16px; overflow: hidden; background: var(--mulde); }
-.speichern-foto img { position: absolute; width: 100%; height: 100%; object-fit: contain; }
 .import-wahl { display: flex; flex-direction: column; gap: 10px; }
 .import-wahl > p { display: flex; align-items: center; gap: 4px; min-height: 44px; }
 .import-wahl > p strong { flex: 1; }
@@ -272,7 +238,7 @@ progress { width: 100%; height: 8px; accent-color: var(--tinte); }
 @media (prefers-reduced-motion: reduce) { .blatt { animation: none; } }
 
 /* ── Meldungen ──────────────────────────────────────── */
-.meldungen { position: fixed; inset: auto 12px calc(var(--unten) + 78px); z-index: 20; justify-content: center; pointer-events: none;
+.meldungen { position: fixed; inset: auto 12px calc(var(--unten) + 92px); z-index: 20; justify-content: center; pointer-events: none;
   width: auto; height: auto; margin: 0; padding: 0; border: 0; background: none; overflow: visible; }
 .meldungen:popover-open { display: flex; }
 .meldung {
@@ -282,5 +248,4 @@ progress { width: 100%; height: 8px; accent-color: var(--tinte); }
 .meldung button { min-height: 44px; padding: 0 6px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .aktualisierung { display: flex; align-items: center; gap: 12px; padding: calc(var(--oben) + 8px) var(--rand) 8px; background: var(--mulde); font-size: 0.9rem; }
 .aktualisierung span { flex: 1; }
-.aktualisierung .knopf { background: var(--tinte); color: var(--auf-tinte); }
 .aktualisierung + main { --oben: 0px; }

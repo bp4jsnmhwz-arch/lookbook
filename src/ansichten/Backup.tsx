@@ -155,8 +155,7 @@ export function WiederherstellenBlatt({ datei, schliesse }: { datei: File; schli
           <>
             <p>
               Backup vom {tagKurz(alsTag(new Date(backup.inhalt.erstelltAm)))} mit{' '}
-              {zahl(backup.inhalt.outfits.length, 'Outfit', 'Outfits')} und{' '}
-              {zahl(backup.inhalt.tragen.length, 'Trage-Eintrag', 'Trage-Einträgen')}.
+              {zahl(backup.inhalt.outfits.length, 'Outfit', 'Outfits')}.
             </p>
             {vorhanden > 0 && (
               <p className="warnung">

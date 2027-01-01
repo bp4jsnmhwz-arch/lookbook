@@ -9,10 +9,12 @@ interface Props {
   fuss?: ReactNode
   voll?: boolean
   gesperrt?: boolean
+  /** Titel nur für Bedienhilfen, die Ansicht bringt ihren eigenen Kopf mit */
+  ohneKopf?: boolean
 }
 
 /** Blatt von unten bzw. Vollbild. <dialog> übernimmt Fokus und Bedienhilfen. */
-export function Blatt({ titel, schliesse, children, fuss, voll, gesperrt }: Props) {
+export function Blatt({ titel, schliesse, children, fuss, voll, gesperrt, ohneKopf }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const id = useId()
   useEffect(() => {
@@ -38,9 +40,9 @@ export function Blatt({ titel, schliesse, children, fuss, voll, gesperrt }: Prop
       }}
     >
       <div className="blatt-rahmen">
-        <header className="blatt-kopf">
+        <header className={ohneKopf ? 'versteckt' : 'blatt-kopf'}>
           <h2 id={id}>{titel}</h2>
-          {!gesperrt && (
+          {!gesperrt && !ohneKopf && (
             <button className="rund" onClick={schliesse} aria-label="Schließen">
               <X />
             </button>

@@ -31,28 +31,18 @@ const IPHONE17 = {
   acceptDownloads: true,
 }
 
-async function oeffne({ standort = true, profil = mkdtempSync(join(tmpdir(), 'lookbook-')), wetter = { temp: 7, code: 61, hoch: 14, tief: 5 }, ...mehr } = {}) {
-  const ctx = await chromium.launchPersistentContext(profil, {
-    ...IPHONE17,
-    ...(standort && { geolocation: { latitude: 48.13743, longitude: 11.57549 }, permissions: ['geolocation'] }),
-    ...mehr,
-  })
-  const abrufe = []
-  const stand = { wetter, verzoegerung: 0 }
-  await ctx.route('https://api.open-meteo.com/**', async (r) => {
-    abrufe.push(r.request().url())
-    if (stand.verzoegerung) await new Promise((ok) => setTimeout(ok, stand.verzoegerung))
-    if (!stand.wetter) return r.abort()
-    const w = stand.wetter
-    await r.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { current: { temperature_2m: w.temp, weather_code: w.code }, daily: { temperature_2m_max: [w.hoch], temperature_2m_min: [w.tief] } } }).catch(() => {})
-  })
+async function oeffne({ profil = mkdtempSync(join(tmpdir(), 'lookbook-')), ...mehr } = {}) {
+  const ctx = await chromium.launchPersistentContext(profil, { ...IPHONE17, ...mehr })
+  // Die App darf niemanden außer der eigenen Adresse ansprechen.
+  const fremd = []
+  ctx.on('request', (r) => !/^(http:\/\/localhost|blob:|data:)/.test(r.url()) && fremd.push(r.url()))
   const seite = ctx.pages()[0] ?? (await ctx.newPage())
   const cdp = await ctx.newCDPSession(seite)
   await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, bottom: 34, left: 0, right: 0 } })
   const fehler = []
   seite.on('pageerror', (e) => fehler.push(String(e)))
   seite.on('console', (m) => m.type() === 'error' && fehler.push(m.text()))
-  return { ctx, seite, fehler, abrufe, stand, profil }
+  return { ctx, seite, fehler, fremd, profil }
 }
 
 /** Gezeichnetes Testfoto als JPEG, auf Wunsch mit EXIF-Drehung und Aufnahmedatum. */
@@ -124,6 +114,10 @@ function pruefer(titel) {
   return pruefe
 }
 
+/** Kamera- und Fotoauswahl der unteren Leiste der obersten Ansicht */
+const kamera = (seite) => seite.locator('.leiste input[capture]').last()
+const mediathek = (seite) => seite.locator('.leiste input:not([capture])').last()
+
 const bilderOrdner = process.env.BILDER
 const bild = async (seite, name) => {
   if (!bilderOrdner) return
@@ -131,4 +125,4 @@ const bild = async (seite, name) => {
   await seite.screenshot({ path: join(bilderOrdner, `${name}.png`) })
 }
 
-module.exports = { server, oeffne, testfotos, abzug, pruefer, bild, DIST: join(__dirname, '../../dist') }
+module.exports = { kamera, mediathek, server, oeffne, testfotos, abzug, pruefer, bild, DIST: join(__dirname, '../../dist') }

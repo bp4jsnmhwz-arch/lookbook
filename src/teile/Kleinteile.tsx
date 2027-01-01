@@ -1,29 +1,6 @@
-import type { LucideIcon } from 'lucide-react'
-import { Cloud, CloudFog, CloudLightning, CloudRain, CloudSnow, Sun } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { WETTERLAGEN, type Tragen, type Wetterlage } from '../daten/typen'
-import { aufgabe } from '../zustand'
 
-const SYMBOLE: Record<Wetterlage, LucideIcon> = {
-  sonnig: Sun,
-  bewoelkt: Cloud,
-  nebel: CloudFog,
-  regen: CloudRain,
-  schnee: CloudSnow,
-  gewitter: CloudLightning,
-}
-
-export function WetterSymbol({ lage, size = 20 }: { lage: Wetterlage; size?: number }) {
-  const Symbol = SYMBOLE[lage]
-  return <Symbol size={size} aria-hidden />
-}
-
-export const wetterText = (e: Pick<Tragen, 'temperatur' | 'wetterlage'>) =>
-  [e.temperatur !== undefined && `${e.temperatur} °C`, e.wetterlage && WETTERLAGEN[e.wetterlage]]
-    .filter(Boolean)
-    .join(', ')
-
-interface FotoProps {
+interface Props {
   className?: string
   /** Öffnet direkt die Rückkamera statt der Mediathek */
   kamera?: boolean
@@ -34,7 +11,7 @@ interface FotoProps {
 }
 
 /** Das Label ist die Schaltfläche: So öffnet iOS Kamera und Auswahl zuverlässig. */
-export function DateiKnopf({ className = 'knopf', kamera, mehrere, accept = 'image/*', wenn, children }: FotoProps) {
+export function DateiKnopf({ className = 'knopf', kamera, mehrere, accept = 'image/*', wenn, children }: Props) {
   return (
     <label className={className}>
       <input
@@ -53,12 +30,6 @@ export function DateiKnopf({ className = 'knopf', kamera, mehrere, accept = 'ima
     </label>
   )
 }
-
-export const ImportKnopf = ({ className, children }: { className?: string; children: ReactNode }) => (
-  <DateiKnopf className={className} mehrere wenn={(dateien) => aufgabe.setze({ art: 'import', dateien })}>
-    {children}
-  </DateiKnopf>
-)
 
 export function Leer({ titel, text, children }: { titel: string; text: string; children?: ReactNode }) {
   return (

@@ -1,6 +1,3 @@
-import { istTag } from './datum'
-import type { Tag } from './typen'
-
 export const MAX_FOTO = 1600
 export const MAX_VORSCHAU = 640
 
@@ -64,22 +61,4 @@ export async function verarbeiteFoto(datei: Blob): Promise<Bild> {
   // iOS gibt Canvas-Speicher sonst erst spät frei, das zählt beim Sammelimport.
   for (const c of [gross, klein]) c.width = c.height = 0
   return bild
-}
-
-/** „2026:05:12 08:30:00“ → „2026-05-12“ */
-export function exifTag(wert: unknown): Tag | undefined {
-  if (typeof wert !== 'string') return undefined
-  const tag = wert.slice(0, 10).replaceAll(':', '-')
-  return istTag(tag) ? tag : undefined
-}
-
-/** Aufnahmetag laut EXIF, als Text gelesen: so gilt das lokale Datum am Aufnahmeort. */
-export async function aufnahmetag(datei: Blob): Promise<Tag | undefined> {
-  try {
-    const { default: exifr } = await import('exifr/dist/lite.esm.mjs')
-    const werte = await exifr.parse(datei, { reviveValues: false })
-    return exifTag(werte?.DateTimeOriginal)
-  } catch {
-    return undefined
-  }
 }

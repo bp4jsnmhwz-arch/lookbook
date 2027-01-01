@@ -6,15 +6,15 @@ import { defineConfig, type Plugin } from 'vite'
 const base = process.env.BASE_PATH ?? '/lookbook/'
 
 /**
- * Nur im fertigen Build: Der Browser darf ausschließlich die eigene Adresse und
- * Open-Meteo ansprechen. Fotos können die App damit technisch nicht verlassen.
+ * Nur im fertigen Build: Der Browser darf ausschließlich die eigene Adresse
+ * ansprechen. Fotos können die App damit technisch nicht verlassen.
  */
 function inhaltsRichtlinie(): Plugin {
   const regeln = [
     "default-src 'self'",
     "img-src 'self' blob: data:",
     "style-src 'self' 'unsafe-inline'",
-    "connect-src 'self' blob: https://api.open-meteo.com",
+    "connect-src 'self' blob:",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'none'",
@@ -52,8 +52,8 @@ export default defineConfig({
         scope: base,
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#f6f6f7',
-        theme_color: '#f6f6f7',
+        background_color: '#e9edf0',
+        theme_color: '#e9edf0',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },

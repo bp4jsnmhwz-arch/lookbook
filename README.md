@@ -32,17 +32,16 @@ Updates: Lade neuen Code auf `main` hoch. Die App zeigt beim nächsten Öffnen �
 1. Öffne die Adresse in **Safari**.
 2. Tippe auf **Teilen** und dann auf **Zum Home-Bildschirm**. Lass **Als Web-App öffnen** eingeschaltet, falls iOS das anzeigt.
 3. Öffne Lookbook ab jetzt **nur über das Symbol** auf dem Home-Bildschirm. Safari und die installierte App haben getrennte Speicher.
-4. Tippe oben auf die Wetterzeile und erlaube den Standort. Er wird auf etwa 10 km gerundet und nur an Open-Meteo geschickt.
-5. Importiere 15 bis 20 Lieblingsoutfits.
+4. Importiere 15 bis 20 Lieblingsoutfits.
 
-Die Erinnerung (Montag bis Donnerstag, 6:30 Uhr) richtest du einmal in der App „Kurzbefehle“ ein. Die Anleitung steht in Lookbook unter **Mehr → Erinnerung einrichten**.
+Die Erinnerung (Montag bis Donnerstag, 6:30 Uhr) richtest du einmal in der App „Kurzbefehle“ ein. Die Anleitung steht in Lookbook unter **⋯ → Erinnerung einrichten**.
 
 ## Backup
 
 **Löschst du die App vom Home-Bildschirm, löscht iOS auch alle Outfits.** Nur ein Backup schützt davor.
 
-- **Sichern:** Mehr → Backup erstellen → In Dateien sichern → iCloud Drive. Nach 30 Tagen erinnert dich die Startseite.
-- **Wiederherstellen:** Mehr → Aus Backup wiederherstellen → ZIP-Datei wählen. Vorhandene Daten werden nach einer Warnung ersetzt. Ist die Datei beschädigt, bleibt alles, wie es war.
+- **Sichern:** ⋯ → Backup erstellen → In Dateien sichern → iCloud Drive. Nach 30 Tagen erinnert dich die Startseite.
+- **Wiederherstellen:** ⋯ → Aus Backup wiederherstellen → ZIP-Datei wählen. Vorhandene Daten werden nach einer Warnung ersetzt. Ist die Datei beschädigt, bleibt alles, wie es war.
 
 Gib die ZIP-Datei unverändert zurück in die App, also nicht entpacken und neu packen. Sie enthält deine Fotos unverschlüsselt.
 
@@ -55,6 +54,7 @@ Fotos, die du direkt in Lookbook aufnimmst, landen nicht in der Fotos-App. Sie l
 | Datenbank und Regeln für Updates ohne Datenverlust | `src/daten/db.ts` |
 | Backup-Format | `src/daten/backup.ts` |
 | Ansichten | `src/ansichten/` |
+| Welche Alben es gibt | `src/alben.ts` |
 | Basispfad, App-Name, erlaubte Adressen | `vite.config.ts` |
 
 Tests der Datenlogik:

@@ -16,6 +16,10 @@ export interface Outfit {
   erstelltAm: number
 }
 
+/**
+ * Trage-Einträge aus Version 1.0. Die App zeigt sie nicht mehr an, bewahrt sie
+ * aber in Datenbank und Backup auf, damit nichts verloren geht.
+ */
 export interface Tragen {
   id: string
   outfitId: string

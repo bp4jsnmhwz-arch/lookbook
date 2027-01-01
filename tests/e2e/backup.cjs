@@ -3,22 +3,29 @@ const { execFileSync } = require('node:child_process')
 const { mkdtempSync, readFileSync } = require('node:fs')
 const { join } = require('node:path')
 const { tmpdir } = require('node:os')
-const { server, oeffne, testfotos, abzug, pruefer, bild, DIST } = require('./hilfe.cjs')
+const { server, oeffne, testfotos, abzug, pruefer, bild, mediathek, DIST } = require('./hilfe.cjs')
 
 ;(async () => {
   const pruefe = pruefer('Backup')
   const s = await server(() => DIST)
   const { ctx, seite, fehler } = await oeffne()
   seite.setDefaultTimeout(10_000)
-  const fotos = await testfotos(20, { datum: (i) => `2026:05:${String(i + 1).padStart(2, '0')} 12:00:00` })
+  const fotos = await testfotos(20)
   await seite.goto(s.url)
-  await seite.locator('.heute-aktionen input').setInputFiles(fotos)
+  await mediathek(seite).setInputFiles(fotos)
   await seite.getByText('20 Outfits speichern').waitFor()
   await seite.locator('dialog').getByRole('button', { name: 'Elegant' }).tap()
-  await seite.getByText('Aufnahmedatum als Tragetag').tap()
   await seite.getByText('20 Outfits speichern').tap()
   await seite.getByText('Noch kein Backup').waitFor()
   pruefe('Hinweis auf fehlendes Backup', true)
+  // Trage-Einträge aus Version 1.0 müssen Export und Wiederherstellung überstehen
+  await seite.evaluate(async () => {
+    const db = await new Promise((ok) => { const r = indexedDB.open('lookbook'); r.onsuccess = () => ok(r.result) })
+    const ids = await new Promise((ok) => { const r = db.transaction('outfits').objectStore('outfits').getAllKeys(); r.onsuccess = () => ok(r.result) })
+    const tx = db.transaction('tragen', 'readwrite')
+    ids.slice(0, 5).forEach((outfitId, i) => tx.objectStore('tragen').add({ id: `t${i}`, outfitId, datum: '2026-12-24', temperatur: 3 }))
+    await new Promise((ok) => (tx.oncomplete = ok)); db.close()
+  })
   const vorher = await abzug(seite)
 
   await seite.getByText('Noch kein Backup').tap()
@@ -32,7 +39,7 @@ const { server, oeffne, testfotos, abzug, pruefer, bild, DIST } = require('./hil
   await seite.getByText('Noch kein Backup').waitFor({ state: 'detached' })
 
   const loesche = async () => {
-    await seite.getByRole('button', { name: 'Mehr' }).tap()
+    await seite.getByRole('button', { name: 'Mehr', exact: true }).tap()
     await seite.getByRole('button', { name: 'Alle Daten löschen' }).tap()
     await seite.getByRole('button', { name: 'Endgültig löschen' }).tap()
     await seite.getByText('Alle Daten sind gelöscht').waitFor()
@@ -43,7 +50,7 @@ const { server, oeffne, testfotos, abzug, pruefer, bild, DIST } = require('./hil
 
   const eingabe = seite.locator('.menue input[accept*=zip]')
   await eingabe.setInputFiles(pfad)
-  await seite.getByText('mit 20 Outfits und 20 Trage-Einträgen').waitFor()
+  await seite.getByText('mit 20 Outfits').waitFor()
   await seite.getByRole('button', { name: 'Wiederherstellen', exact: true }).tap()
   await seite.getByText('20 Outfits wiederhergestellt').waitFor()
   const nachher = await abzug(seite)

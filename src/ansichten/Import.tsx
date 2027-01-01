@@ -1,9 +1,8 @@
 import { Check, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { legeOutfitsAn } from '../daten/aktionen'
-import { aufnahmetag, verarbeiteFoto, type Bild } from '../daten/bild'
-import { heute, istTag, tagKurz, tagZahl } from '../daten/datum'
-import { WAERMEN, type Tag, type Waerme } from '../daten/typen'
+import { verarbeiteFoto, type Bild } from '../daten/bild'
+import { WAERMEN, type Waerme } from '../daten/typen'
 import { Blatt, Frage } from '../teile/Blatt'
 import { KategorieWahl, WaermeWahl, useKategorien } from '../teile/Felder'
 import { aufgabe, fehlertext, melde } from '../zustand'
@@ -14,12 +13,9 @@ interface Posten {
   bild: Bild
   kategorieIds: string[]
   waerme?: Waerme
-  /** Vorschlag aus EXIF, gilt erst nach Zustimmung */
-  aufgenommen?: Tag
-  getragenAm?: Tag
 }
 
-export function Import({ dateien }: { dateien: File[] }) {
+export function Import({ dateien, vorschlag }: { dateien: File[]; vorschlag?: string }) {
   const [posten, setPosten] = useState<Posten[]>([])
   const [gelesen, setGelesen] = useState(0)
   const [unlesbar, setUnlesbar] = useState(0)
@@ -40,12 +36,11 @@ export function Import({ dateien }: { dateien: File[] }) {
     void (async () => {
       for (const [nr, datei] of dateien.entries()) {
         try {
-          const [bild, tag] = [await verarbeiteFoto(datei), await aufnahmetag(datei)]
+          const bild = await verarbeiteFoto(datei)
           if (weg) return
           const url = URL.createObjectURL(bild.vorschau)
           urls.push(url)
-          const aufgenommen = tag && tag <= heute() ? tag : undefined
-          setPosten((p) => [...p, { nr, url, bild, kategorieIds: [], aufgenommen }])
+          setPosten((p) => [...p, { nr, url, bild, kategorieIds: vorschlag ? [vorschlag] : [] }])
         } catch {
           if (weg) return
           setUnlesbar((n) => n + 1)
@@ -57,7 +52,7 @@ export function Import({ dateien }: { dateien: File[] }) {
       weg = true
       urls.forEach((u) => URL.revokeObjectURL(u))
     }
-  }, [dateien])
+  }, [dateien, vorschlag])
 
   const schliesse = () => aufgabe.setze(null)
   const fertigGelesen = gelesen === dateien.length
@@ -68,10 +63,6 @@ export function Import({ dateien }: { dateien: File[] }) {
   // Was alle gemeinten Fotos teilen, erscheint als ausgewählt.
   const gemeinsame = (gemeint[0]?.kategorieIds ?? []).filter((k) => gemeint.every((p) => p.kategorieIds.includes(k)))
   const waerme = gemeint.every((p) => p.waerme === gemeint[0]?.waerme) ? gemeint[0]?.waerme : undefined
-  const mitDatum = gemeint.filter((p) => p.aufgenommen)
-  const datumAn = mitDatum.length > 0 && mitDatum.every((p) => p.getragenAm)
-  const einzelnes = markiert.size === 1 ? gemeint[0] : undefined
-
   async function speichere() {
     if (gesperrt.current) return
     gesperrt.current = true
@@ -81,7 +72,6 @@ export function Import({ dateien }: { dateien: File[] }) {
         posten.map((p) => ({
           bild: p.bild,
           angaben: { kategorieIds: p.kategorieIds, favorit: false, notiz: '', ...(p.waerme && { waerme: p.waerme }) },
-          ...(p.getragenAm && { getragen: { datum: p.getragenAm } }),
         })),
       )
       schliesse()
@@ -104,7 +94,9 @@ export function Import({ dateien }: { dateien: File[] }) {
           {posten.length > 0 && (
             <div className="import-wahl">
               <p>
-                <strong>{markiert.size ? `Für ${markiert.size} ausgewählte` : `Für alle ${posten.length} Fotos`}</strong>
+                <strong>
+                  {markiert.size ? `Für ${markiert.size} ausgewählte` : `Für alle ${posten.length} Fotos`}
+                </strong>
                 {markiert.size > 0 && (
                   <>
                     <button className="text" onClick={() => setMarkiert(new Set())}>
@@ -134,31 +126,6 @@ export function Import({ dateien }: { dateien: File[] }) {
                 }}
               />
               <WaermeWahl wert={waerme} setze={(w) => aendere(() => ({ waerme: w }))} />
-              {mitDatum.length > 0 && (
-                <label className="schalter">
-                  <input
-                    type="checkbox"
-                    checked={datumAn}
-                    onChange={(e) => aendere((p) => ({ getragenAm: e.target.checked ? p.aufgenommen : undefined }))}
-                  />
-                  {einzelnes ? `Getragen am ${tagKurz(einzelnes.aufgenommen!)}` : 'Aufnahmedatum als Tragetag übernehmen'}
-                </label>
-              )}
-              {einzelnes && (einzelnes.getragenAm || !einzelnes.aufgenommen) && (
-                <label className="datumszeile">
-                  Getragen am
-                  <input
-                    className="eingabe"
-                    type="date"
-                    max={heute()}
-                    value={einzelnes.getragenAm ?? ''}
-                    onChange={(e) => {
-                      const tag = e.target.value
-                      aendere(() => ({ getragenAm: istTag(tag) && tag <= heute() ? tag : undefined }))
-                    }}
-                  />
-                </label>
-              )}
             </div>
           )}
           {fehler && (
@@ -166,7 +133,11 @@ export function Import({ dateien }: { dateien: File[] }) {
               {fehler}
             </p>
           )}
-          <button className="knopf haupt breit" disabled={!fertigGelesen || laeuft || !posten.length} onClick={speichere}>
+          <button
+            className="knopf haupt breit"
+            disabled={!fertigGelesen || laeuft || !posten.length}
+            onClick={speichere}
+          >
             {!fertigGelesen
               ? `Foto ${Math.min(gelesen + 1, dateien.length)} von ${dateien.length} wird gelesen …`
               : laeuft
@@ -211,12 +182,7 @@ export function Import({ dateien }: { dateien: File[] }) {
                   <Check size={18} aria-hidden />
                 </span>
               )}
-              {(text.length > 0 || p.getragenAm) && (
-                <span className="kacheltext">
-                  {text.join(' · ')}
-                  {p.getragenAm && <span>{tagZahl(p.getragenAm)}</span>}
-                </span>
-              )}
+              {text.length > 0 && <span className="kacheltext">{text.join(' · ')}</span>}
             </button>
           )
         })}

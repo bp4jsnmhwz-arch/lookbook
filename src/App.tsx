@@ -1,50 +1,26 @@
-import { CalendarDays, Ellipsis, LayoutGrid, Sun, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
-import { Auswahl } from './ansichten/Auswahl'
+import { Album } from './ansichten/Album'
 import { BackupBlatt } from './ansichten/Backup'
-import { TagBlatt } from './ansichten/Eintraege'
-import { Heute } from './ansichten/Heute'
+import { Bearbeiten } from './ansichten/Bearbeiten'
 import { Import } from './ansichten/Import'
-import { Inspirieren } from './ansichten/Inspirieren'
-import { Kalender } from './ansichten/Kalender'
 import { Mehr } from './ansichten/Mehr'
-import { OutfitDetail } from './ansichten/OutfitDetail'
-import { Outfits } from './ansichten/Outfits'
 import { Speichern } from './ansichten/Speichern'
-import { ladeWetter } from './daten/wetter'
-import { useOrt, zuTab, type Tab } from './router'
-import { aufgabe, meldung, pruefeTag, ziehAn } from './zustand'
-
-const NAVIGATION: { tab: Tab; name: string; Symbol: LucideIcon; Ansicht: () => React.ReactNode }[] = [
-  { tab: 'heute', name: 'Heute', Symbol: Sun, Ansicht: Heute },
-  { tab: 'outfits', name: 'Outfits', Symbol: LayoutGrid, Ansicht: Outfits },
-  { tab: 'kalender', name: 'Kalender', Symbol: CalendarDays, Ansicht: Kalender },
-  { tab: 'mehr', name: 'Mehr', Symbol: Ellipsis, Ansicht: Mehr },
-]
+import { Start } from './ansichten/Start'
+import { useOrt } from './router'
+import { aufgabe, meldung } from './zustand'
 
 function Aufgaben() {
   const a = aufgabe.nutze()
-  const schliesse = () => aufgabe.setze(null)
   switch (a?.art) {
     case 'speichern':
       return <Speichern key={a.url} {...a} />
     case 'import':
-      return <Import dateien={a.dateien} />
-    case 'tag':
-      return <TagBlatt datum={a.datum} />
+      return <Import dateien={a.dateien} vorschlag={a.vorschlag} />
+    case 'bearbeiten':
+      return <Bearbeiten key={a.outfitId} outfitId={a.outfitId} />
     case 'backup':
       return <BackupBlatt />
-    case 'auswahl':
-      return (
-        <Auswahl
-          titel="Wieder getragen"
-          schliesse={schliesse}
-          waehle={async (id) => {
-            if (await ziehAn(id, a.datum)) schliesse()
-          }}
-        />
-      )
     default:
       return null
   }
@@ -92,11 +68,18 @@ function Aktualisierung() {
       })
     },
   })
+  async function aktualisiere() {
+    // Läuft die App seit der Installation ohne Neustart, ist die neue Version schon
+    // aktiv statt wartend. Dann lädt niemand von selbst neu, also hier ausdrücklich.
+    const registrierung = await navigator.serviceWorker.getRegistration()
+    if (!registrierung?.waiting) return location.reload()
+    await updateServiceWorker()
+  }
   if (!bereit) return null
   return (
     <div className="aktualisierung">
       <span>Neue Version bereit. Deine Daten bleiben erhalten.</span>
-      <button className="knopf schmal" onClick={() => void updateServiceWorker()}>
+      <button className="knopf haupt schmal" onClick={() => void aktualisiere()}>
         Aktualisieren
       </button>
     </div>
@@ -104,44 +87,15 @@ function Aktualisierung() {
 }
 
 export function App() {
-  const { tab, ueber } = useOrt()
-
-  useEffect(() => {
-    const aufwachen = () => {
-      if (document.visibilityState !== 'visible') return
-      pruefeTag()
-      void ladeWetter()
-    }
-    aufwachen()
-    document.addEventListener('visibilitychange', aufwachen)
-    addEventListener('online', aufwachen)
-    const uhr = setInterval(pruefeTag, 60_000)
-    return () => {
-      document.removeEventListener('visibilitychange', aufwachen)
-      removeEventListener('online', aufwachen)
-      clearInterval(uhr)
-    }
-  }, [])
-
-  const { Ansicht } = NAVIGATION.find((n) => n.tab === tab)!
+  const { album, mehr } = useOrt()
   return (
     <>
-      <div className="app" inert={!!ueber}>
+      <div className="app" inert={!!album || !!mehr}>
         <Aktualisierung />
-        <main key={tab} data-scroll>
-          <Ansicht />
-        </main>
-        <nav aria-label="Hauptnavigation">
-          {NAVIGATION.map(({ tab: t, name, Symbol }) => (
-            <button key={t} aria-current={t === tab ? 'page' : undefined} onClick={() => zuTab(t)}>
-              <Symbol size={24} aria-hidden />
-              {name}
-            </button>
-          ))}
-        </nav>
+        <Start />
       </div>
-      {ueber?.art === 'outfit' && <OutfitDetail key={ueber.id} id={ueber.id} tag={ueber.tag} />}
-      {ueber?.art === 'inspirieren' && <Inspirieren />}
+      {album && <Album key={album} id={album} />}
+      {mehr && <Mehr />}
       <Aufgaben />
       <Meldungen />
     </>

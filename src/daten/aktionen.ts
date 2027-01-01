@@ -1,6 +1,6 @@
 import { db, lies, neueId, startkategorien } from './db'
 import type { Bild } from './bild'
-import type { Kategorie, Outfit, Tag, Tragen, Waerme, Wetterlage } from './typen'
+import type { Kategorie, Outfit, Waerme } from './typen'
 
 export interface OutfitAngaben {
   kategorieIds: string[]
@@ -9,25 +9,13 @@ export interface OutfitAngaben {
   waerme?: Waerme
 }
 
-export interface WetterAngaben {
-  temperatur?: number
-  wetterlage?: Wetterlage
-}
-
 export interface NeuesOutfit {
   bild: Bild
   angaben: OutfitAngaben
-  /** Nur gesetzt, wenn das Outfit an diesem Tag getragen wurde. */
-  getragen?: { datum: Tag } & WetterAngaben
 }
 
-const nurGesetzt = (w: WetterAngaben): WetterAngaben => ({
-  ...(w.temperatur !== undefined && { temperatur: w.temperatur }),
-  ...(w.wetterlage !== undefined && { wetterlage: w.wetterlage }),
-})
-
 /** Legt Outfits samt Fotos an, entweder alle oder keines. */
-export async function legeOutfitsAn(neue: NeuesOutfit[]): Promise<{ outfitId: string; tragenId?: string }[]> {
+export async function legeOutfitsAn(neue: NeuesOutfit[]): Promise<string[]> {
   const jetzt = Date.now()
   const saetze = await Promise.all(
     neue.map(async (n) => ({
@@ -36,8 +24,8 @@ export async function legeOutfitsAn(neue: NeuesOutfit[]): Promise<{ outfitId: st
       vorschau: await n.bild.vorschau.arrayBuffer(),
     })),
   )
-  return db.transaction('rw', db.outfits, db.tragen, db.fotos, db.vorschau, async () => {
-    const ergebnis: { outfitId: string; tragenId?: string }[] = []
+  return db.transaction('rw', db.outfits, db.fotos, db.vorschau, async () => {
+    const ids: string[] = []
     for (const [i, n] of saetze.entries()) {
       const bildId = neueId()
       const outfitId = neueId()
@@ -50,14 +38,9 @@ export async function legeOutfitsAn(neue: NeuesOutfit[]): Promise<{ outfitId: st
         // Absteigend, damit importierte Fotos in gewählter Reihenfolge erscheinen.
         erstelltAm: jetzt - i,
       })
-      let tragenId: string | undefined
-      if (n.getragen) {
-        tragenId = neueId()
-        await db.tragen.add({ id: tragenId, outfitId, datum: n.getragen.datum, ...nurGesetzt(n.getragen) })
-      }
-      ergebnis.push({ outfitId, tragenId })
+      ids.push(outfitId)
     }
-    return ergebnis
+    return ids
   })
 }
 
@@ -88,49 +71,6 @@ export async function loescheOutfit(id: string) {
   })
 }
 
-/** Höchstens ein Eintrag pro Outfit und Tag. „neu“ ist false, wenn es ihn schon gab. */
-export async function trageEin(
-  outfitId: string,
-  datum: Tag,
-  wetter: WetterAngaben = {},
-): Promise<{ id: string; neu: boolean }> {
-  return db.transaction('rw', db.outfits, db.tragen, async () => {
-    if (!(await db.outfits.get(outfitId))) throw new Error('Dieses Outfit gibt es nicht mehr.')
-    const vorhanden = await db.tragen.where('[outfitId+datum]').equals([outfitId, datum]).first()
-    if (vorhanden) return { id: vorhanden.id, neu: false }
-    const id = neueId()
-    await db.tragen.add({ id, outfitId, datum, ...nurGesetzt(wetter) })
-    return { id, neu: true }
-  })
-}
-
-/** Gibt false zurück, wenn das Outfit an dem Tag schon eingetragen ist. */
-export async function aendereTragen(eintrag: Tragen): Promise<boolean> {
-  return db.transaction('rw', db.tragen, async () => {
-    const gleiche = await db.tragen.where('[outfitId+datum]').equals([eintrag.outfitId, eintrag.datum]).toArray()
-    if (gleiche.some((e) => e.id !== eintrag.id)) return false
-    await db.tragen.put({
-      id: eintrag.id,
-      outfitId: eintrag.outfitId,
-      datum: eintrag.datum,
-      ...nurGesetzt(eintrag),
-    })
-    return true
-  })
-}
-
-export const loescheTragen = (id: string) => db.tragen.delete(id)
-
-/** Ergänzt das Wetter, wenn es erst nach dem Speichern eintrifft. Überschreibt nichts. */
-export async function ergaenzeWetter(tragenId: string, wetter: WetterAngaben) {
-  await db.transaction('rw', db.tragen, async () => {
-    const e = await db.tragen.get(tragenId)
-    if (e && e.temperatur === undefined && e.wetterlage === undefined) {
-      await db.tragen.update(tragenId, nurGesetzt(wetter))
-    }
-  })
-}
-
 const gleicherName = (a: string, b: string) => a.toLocaleLowerCase('de') === b.toLocaleLowerCase('de')
 
 function pruefeName(alle: Kategorie[], name: string, ausser?: string): string {
@@ -158,6 +98,18 @@ export async function legeKategorieAn(name: string): Promise<string> {
 export async function benenneKategorieUm(id: string, name: string) {
   await db.transaction('rw', db.kategorien, async () => {
     await db.kategorien.update(id, { name: pruefeName(await db.kategorien.toArray(), name, id) })
+  })
+}
+
+/** Tauscht den Platz mit dem Nachbarn. richtung: -1 nach vorn, 1 nach hinten */
+export async function verschiebeKategorie(id: string, richtung: -1 | 1) {
+  await db.transaction('rw', db.kategorien, async () => {
+    const alle = await db.kategorien.orderBy('reihenfolge').toArray()
+    const von = alle.findIndex((k) => k.id === id)
+    const nach = von + richtung
+    if (von < 0 || !alle[nach]) return
+    ;[alle[von], alle[nach]] = [alle[nach]!, alle[von]!]
+    await db.kategorien.bulkPut(alle.map((k, reihenfolge) => ({ ...k, reihenfolge })))
   })
 }
 
