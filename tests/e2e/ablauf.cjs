@@ -1,4 +1,4 @@
-// Alltag: hinzufügen, Alben, Album, großes Foto, bearbeiten, stöbern, Kategorien.
+// Alltag: hinzufügen, Alben, Album, großes Foto, bearbeiten, Kategorien.
 const { server, oeffne, testfotos, abzug, pruefer, bild, kamera, mediathek, DIST } = require('./hilfe.cjs')
 
 ;(async () => {
@@ -110,23 +110,7 @@ const { server, oeffne, testfotos, abzug, pruefer, bild, kamera, mediathek, DIST
   const hoehen = await seite.locator('.collage').evaluateAll((l) => l.map((c) => [Math.round(c.clientWidth), Math.round(c.clientHeight)]))
   pruefe('Alle Albumbilder gleich groß', new Set(hoehen.map(String)).size === 1, String(hoehen[0]))
 
-  // Stöbern
-  await knopf('Zufällig stöbern').tap()
-  await seite.getByText('1 von 14').waitFor()
-  const gesehen = []
-  for (let i = 0; i < 14; i++) {
-    await seite.locator('.bahn').evaluate((b, n) => b.scrollTo({ left: n * b.clientWidth, behavior: 'instant' }), i)
-    await seite.locator('.karte').nth(i).locator('img').waitFor()
-    gesehen.push(await seite.locator('.karte').nth(i).locator('img').evaluate(async (x) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', await (await fetch(x.src)).arrayBuffer()))].join()))
-  }
-  await seite.locator('.bahn').evaluate((b) => b.scrollTo({ left: 1e6, behavior: 'instant' }))
-  await knopf('Neu mischen').tap()
-  await seite.getByText('1 von 14').waitFor()
-  pruefe('Stöbern zeigt jedes Outfit genau einmal', new Set(gesehen).size === 14)
-  // Zurück führt über das Album „Alle Outfits“ zum Start
-  await knopf('Zurück').last().tap()
-  await seite.locator('.betrachter').waitFor({ state: 'detached' })
-  await seite.goto(`${s.url}#/`)
+  pruefe('Kein Zufallsknopf mehr', (await seite.locator('.leiste button').count()) === 0)
 
   // Mehr: Reihenfolge, Kategorie löschen
   await knopf('Mehr').tap()

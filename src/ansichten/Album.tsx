@@ -10,7 +10,7 @@ import { Leer } from '../teile/Kleinteile'
 import { Leiste } from '../teile/Leiste'
 import { useLangDruck } from '../teile/langdruck'
 import { aufgabe } from '../zustand'
-import { Betrachter, Gemischt } from './Betrachter'
+import { Betrachter } from './Betrachter'
 
 const Kachel = memo(function Kachel({ outfit, album }: { outfit: Outfit; album: string }) {
   const lang = useLangDruck(() => aufgabe.setze({ art: 'zuordnen', outfitId: outfit.id }))
@@ -29,7 +29,7 @@ const Kachel = memo(function Kachel({ outfit, album }: { outfit: Outfit; album: 
 
 /** Zeigt sofort alle Outfits des Albums. Filter erscheinen nur, wenn sie etwas bewirken. */
 export function Album({ id }: { id: string }) {
-  const { outfit, mischen } = useOrt()
+  const { outfit } = useOrt()
   const album = useAlben()?.find((a) => a.id === id)
   const [waerme, setWaerme] = useState<Waerme>()
   const [favorit, setFavorit] = useState(false)
@@ -42,7 +42,7 @@ export function Album({ id }: { id: string }) {
 
   return (
     <>
-      <div className="ebene" inert={!!outfit || !!mischen}>
+      <div className="ebene" inert={!!outfit}>
         <main data-scroll>
           <header className="kopfzeile">
             <button className="rund" onClick={zurueck} aria-label="Zurück">
@@ -96,7 +96,7 @@ export function Album({ id }: { id: string }) {
             </Leer>
           )}
         </main>
-        <Leiste album={id} kategorieId={album?.kategorie?.id} mischbar={alle.length > 1} />
+        <Leiste kategorieId={album?.kategorie?.id} />
         {aendern && album?.kategorie && (
           <KategorieBlatt kategorie={album.kategorie} schliesse={() => setAendern(false)} geloescht={zurueck} />
         )}
@@ -104,7 +104,6 @@ export function Album({ id }: { id: string }) {
       {album && outfit && (
         <Betrachter ids={sichtbar.some((o) => o.id === outfit) ? sichtbar.map((o) => o.id) : [outfit]} start={outfit} />
       )}
-      {album && mischen && <Gemischt ids={alle.map((o) => o.id)} />}
     </>
   )
 }

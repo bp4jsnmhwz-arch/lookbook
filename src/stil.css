@@ -109,7 +109,6 @@ main > .schiene { margin: 0 -14px; padding: 0 14px; }
 .bahn::-webkit-scrollbar { display: none; }
 .karte { flex: 0 0 100%; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; background: none; }
 .karte img { object-fit: contain; }
-.karte.ende { display: flex; }
 
 /* ── Wohin damit? ───────────────────────────────────── */
 .blatt-inhalt:has(> .aufnahme) { padding: 0; position: relative; background: var(--mulde); }

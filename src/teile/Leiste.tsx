@@ -1,10 +1,9 @@
-import { Camera, Images, Shuffle } from 'lucide-react'
-import { zeigeGemischt } from '../router'
+import { Camera, Images } from 'lucide-react'
 import { fuegeHinzu } from '../zustand'
 import { DateiKnopf } from './Kleinteile'
 
-/** Immer in Daumennähe: aus Fotos wählen, fotografieren, stöbern. */
-export function Leiste({ album, kategorieId, mischbar }: { album: string; kategorieId?: string; mischbar: boolean }) {
+/** Immer in Daumennähe: aus Fotos wählen oder fotografieren. */
+export function Leiste({ kategorieId }: { kategorieId?: string }) {
   return (
     <footer className="leiste">
       <DateiKnopf className="rund gross" mehrere wenn={(d) => fuegeHinzu(d, false, kategorieId)}>
@@ -13,14 +12,6 @@ export function Leiste({ album, kategorieId, mischbar }: { album: string; katego
       <DateiKnopf className="knopf haupt" kamera wenn={(d) => fuegeHinzu(d, true, kategorieId)}>
         <Camera aria-hidden /> Neues Outfit
       </DateiKnopf>
-      <button
-        className="rund gross"
-        disabled={!mischbar}
-        onClick={() => zeigeGemischt(album)}
-        aria-label="Zufällig stöbern"
-      >
-        <Shuffle />
-      </button>
     </footer>
   )
 }

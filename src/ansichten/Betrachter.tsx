@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronLeft, Pencil, Shuffle } from 'lucide-react'
+import { ChevronLeft, Pencil } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { aendereOutfit } from '../daten/aktionen'
 import { db } from '../daten/db'
@@ -7,32 +7,20 @@ import { WAERMEN, type Outfit } from '../daten/typen'
 import { zurueck } from '../router'
 import { Bild } from '../teile/Bild'
 import { Herz, useKategorien } from '../teile/Felder'
-import { Leer } from '../teile/Kleinteile'
 import { useLangDruck } from '../teile/langdruck'
 import { aufgabe } from '../zustand'
 
-/** Fisher-Yates: jede Reihenfolge gleich wahrscheinlich, jedes Outfit genau einmal. */
-function mische<T>(liste: readonly T[]): T[] {
-  const m = [...liste]
-  for (let i = m.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
-    ;[m[i], m[j]] = [m[j]!, m[i]!]
-  }
-  return m
-}
-
 interface Props {
   ids: string[]
-  start?: string
-  neuMischen?: () => void
+  start: string
 }
 
 /** Großes Foto, seitlich durchwischen. Die Reihenfolge steht beim Öffnen fest. */
-export function Betrachter({ ids: anfang, start, neuMischen }: Props) {
+export function Betrachter({ ids: anfang, start }: Props) {
   const [ids] = useState(anfang)
   const outfits = useLiveQuery(async () => (await db.outfits.bulkGet(ids)).filter((o): o is Outfit => !!o), [ids])
   const kategorien = useKategorien()
-  const [stelle, setStelle] = useState(() => Math.max(0, start ? ids.indexOf(start) : 0))
+  const [stelle, setStelle] = useState(() => Math.max(0, ids.indexOf(start)))
   const bahn = useRef<HTMLDivElement>(null)
   const geladen = !!outfits
 
@@ -48,7 +36,7 @@ export function Betrachter({ ids: anfang, start, neuMischen }: Props) {
     if (leer) zurueck()
   }, [leer])
 
-  const aktuelles = outfits?.[neuMischen ? stelle : Math.min(stelle, outfits.length - 1)]
+  const aktuelles = outfits?.[Math.min(stelle, outfits.length - 1)]
   const merkmale = aktuelles && [
     ...(kategorien ?? []).filter((k) => aktuelles.kategorieIds.includes(k.id)).map((k) => k.name),
     ...WAERMEN.filter((w) => w.wert === aktuelles.waerme).map((w) => w.name),
@@ -80,15 +68,6 @@ export function Betrachter({ ids: anfang, start, neuMischen }: Props) {
         {outfits?.map((o) => (
           <Bild key={o.id} className="karte" bildId={o.bildId} art="foto" alt={o.notiz || 'Outfit'} />
         ))}
-        {neuMischen && outfits && (
-          <div className="karte ende">
-            <Leer titel="Das waren alle" text="Jedes Outfit war genau einmal dabei.">
-              <button className="knopf haupt" onClick={neuMischen}>
-                <Shuffle aria-hidden /> Neu mischen
-              </button>
-            </Leer>
-          </div>
-        )}
       </div>
       <footer style={{ visibility: aktuelles ? undefined : 'hidden' }}>
         <div>
@@ -108,12 +87,5 @@ export function Betrachter({ ids: anfang, start, neuMischen }: Props) {
         </button>
       </footer>
     </div>
-  )
-}
-
-export function Gemischt({ ids }: { ids: string[] }) {
-  const [runde, setRunde] = useState(() => ({ nr: 0, ids: mische(ids) }))
-  return (
-    <Betrachter key={runde.nr} ids={runde.ids} neuMischen={() => setRunde({ nr: runde.nr + 1, ids: mische(ids) })} />
   )
 }

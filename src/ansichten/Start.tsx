@@ -81,7 +81,7 @@ export function Start() {
           </button>
         </div>
       </main>
-      <Leiste album="alle" mischbar={alle.length > 1} />
+      <Leiste />
       {neu && <KategorieBlatt schliesse={() => setNeu(false)} />}
     </>
   )
