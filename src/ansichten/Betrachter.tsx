@@ -8,6 +8,7 @@ import { zurueck } from '../router'
 import { Bild } from '../teile/Bild'
 import { Herz, useKategorien } from '../teile/Felder'
 import { Leer } from '../teile/Kleinteile'
+import { useLangDruck } from '../teile/langdruck'
 import { aufgabe } from '../zustand'
 
 /** Fisher-Yates: jede Reihenfolge gleich wahrscheinlich, jedes Outfit genau einmal. */
@@ -53,6 +54,8 @@ export function Betrachter({ ids: anfang, start, neuMischen }: Props) {
     ...WAERMEN.filter((w) => w.wert === aktuelles.waerme).map((w) => w.name),
   ]
 
+  const lang = useLangDruck(() => aktuelles && aufgabe.setze({ art: 'zuordnen', outfitId: aktuelles.id }))
+
   return (
     <div className="ebene betrachter">
       <header>
@@ -67,6 +70,7 @@ export function Betrachter({ ids: anfang, start, neuMischen }: Props) {
       </header>
       <div
         ref={bahn}
+        {...lang}
         className="bahn"
         data-scroll
         tabIndex={0}

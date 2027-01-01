@@ -122,6 +122,28 @@ main > .schiene { margin: 0 -14px; padding: 0 14px; }
 .ziel.vorschlag { box-shadow: inset 0 0 0 2.5px var(--akzent); }
 .ziel.neu { background: none; border: 2px dashed var(--linie-stark); color: var(--leise); }
 
+.ziel { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.ziel[aria-pressed='true'] { background: var(--akzent); color: #fff; }
+.blatt-inhalt > .ziele { max-height: none; }
+
+/* ── Foto ändern ────────────────────────────────────── */
+.daumenbild { flex: none; width: 66px; aspect-ratio: 3 / 4; border-radius: 12px; }
+.daumenbild.gross { width: 102px; }
+.fotozeile { display: flex; align-items: center; gap: 14px; }
+.fotozeile .stapel { flex: 1; min-width: 0; }
+.blatt-inhalt:has(> .buehne):has(+ .blatt-fuss) { padding: 0; overflow: hidden; }
+/* Der Rand hält die Griffe vom Bildschirmrand fern, dort beginnt die Zurück-Geste von iOS. */
+.blatt-inhalt > .buehne { flex: 1; min-height: 0; padding: 20px 30px; background: #15181a; touch-action: none; -webkit-user-select: none; user-select: none; }
+.buehne-mitte { width: 100%; height: 100%; container-type: size; display: grid; place-items: center; }
+.schnittfoto { position: relative; overflow: visible; }
+.schnittfoto img { display: block; width: 100%; height: 100%; pointer-events: none; }
+.schnittrahmen { position: absolute; outline: 2px solid #fff; box-shadow: 0 0 0 200vmax rgb(21 24 26 / 0.68); }
+.schnittrahmen i { position: absolute; width: 26px; height: 26px; border: 0 solid #fff; }
+.schnittrahmen i:nth-child(1) { left: -5px; top: -5px; border-width: 5px 0 0 5px; }
+.schnittrahmen i:nth-child(2) { right: -5px; top: -5px; border-width: 5px 5px 0 0; }
+.schnittrahmen i:nth-child(3) { left: -5px; bottom: -5px; border-width: 0 0 5px 5px; }
+.schnittrahmen i:nth-child(4) { right: -5px; bottom: -5px; border-width: 0 5px 5px 0; }
+
 /* ── Bedienelemente ─────────────────────────────────── */
 .knopf {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
@@ -154,6 +176,7 @@ main > .schiene { margin: 0 -14px; padding: 0 14px; }
 .schiene { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
 .schiene::-webkit-scrollbar { display: none; }
 .segment { display: grid; grid-template-columns: repeat(3, 1fr); flex: 1; border-radius: 14px; background: var(--mulde); }
+.segment.zwei { grid-template-columns: 1fr 1fr; flex: none; }
 .segment button { min-height: 44px; border-radius: 14px; font-weight: 550; }
 .eingabe {
   width: 100%; min-height: 48px; padding: 8px 14px; border: 1px solid var(--linie); border-radius: 12px;
@@ -164,7 +187,6 @@ main > .schiene { margin: 0 -14px; padding: 0 14px; }
 .felder label { display: grid; gap: 4px; font-size: 0.8rem; color: var(--leise); }
 .felder label .eingabe { color: var(--tinte); }
 .zeile { display: flex; align-items: center; gap: 12px; }
-.paar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .stapel { display: flex; flex-direction: column; gap: 10px; }
 .fehler { color: var(--gefahr); }
 .warnung { background: var(--warnung); padding: 12px 14px; border-radius: 12px; }
@@ -172,10 +194,14 @@ progress { width: 100%; height: 8px; accent-color: var(--akzent); }
 
 /* ── Bilder ─────────────────────────────────────────── */
 .bild { background: var(--mulde); overflow: hidden; }
-.bild img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-select: none; user-select: none; }
+.bild img { -webkit-touch-callout: none; display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-select: none; user-select: none; }
 .raster { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
 .raster.eng { grid-template-columns: repeat(3, 1fr); }
 .kachel { position: relative; aspect-ratio: 3 / 4; border-radius: 12px; overflow: hidden; contain: strict; }
+@media (prefers-reduced-motion: no-preference) {
+  .raster .kachel { transition: scale 0.2s; }
+  .raster .kachel:active { scale: 0.95; transition: scale 0.4s; }
+}
 .kachel .bild { width: 100%; height: 100%; }
 .kachel .marke { position: absolute; right: 9px; bottom: 9px; color: #fff; filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.55)); }
 .kachel[aria-pressed='true'] { box-shadow: inset 0 0 0 4px var(--akzent); }

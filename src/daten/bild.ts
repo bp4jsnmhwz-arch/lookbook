@@ -1,3 +1,5 @@
+import type { Rahmen } from './zuschnitt'
+
 export const MAX_FOTO = 1600
 export const MAX_VORSCHAU = 640
 
@@ -28,7 +30,7 @@ function lade(datei: Blob): Promise<HTMLImageElement> {
 }
 
 /** Zeichnet verkleinert. Der Browser dreht das Bild dabei laut EXIF-Angabe richtig. */
-function zeichne(quelle: HTMLImageElement | HTMLCanvasElement, b: number, h: number, max: number) {
+function zeichne(quelle: HTMLImageElement | HTMLCanvasElement, b: number, h: number, max: number, x = 0, y = 0) {
   const ziel = zielgroesse(b, h, max)
   const canvas = document.createElement('canvas')
   canvas.width = ziel.breite
@@ -39,7 +41,7 @@ function zeichne(quelle: HTMLImageElement | HTMLCanvasElement, b: number, h: num
   // Weißer Grund, weil JPEG keine Transparenz kennt.
   ctx.fillStyle = '#fff'
   ctx.fillRect(0, 0, ziel.breite, ziel.hoehe)
-  ctx.drawImage(quelle, 0, 0, ziel.breite, ziel.hoehe)
+  ctx.drawImage(quelle, x, y, b, h, 0, 0, ziel.breite, ziel.hoehe)
   return canvas
 }
 
@@ -53,9 +55,19 @@ function alsJpeg(canvas: HTMLCanvasElement, qualitaet: number): Promise<Blob> {
   )
 }
 
-export async function verarbeiteFoto(datei: Blob): Promise<Bild> {
+/** ausschnitt: Anteile des Fotos von 0 bis 1. Ohne Angabe das ganze Foto. */
+export async function verarbeiteFoto(datei: Blob, ausschnitt: Rahmen = { x: 0, y: 0, b: 1, h: 1 }): Promise<Bild> {
   const img = await lade(datei)
-  const gross = zeichne(img, img.naturalWidth, img.naturalHeight, MAX_FOTO)
+  const [b, h] = [img.naturalWidth, img.naturalHeight]
+  const { x, y, b: breite, h: hoehe } = ausschnitt
+  const gross = zeichne(
+    img,
+    Math.round(breite * b),
+    Math.round(hoehe * h),
+    MAX_FOTO,
+    Math.round(x * b),
+    Math.round(y * h),
+  )
   const klein = zeichne(gross, gross.width, gross.height, MAX_VORSCHAU)
   const bild = { foto: await alsJpeg(gross, 0.85), vorschau: await alsJpeg(klein, 0.8) }
   // iOS gibt Canvas-Speicher sonst erst spät frei, das zählt beim Sammelimport.

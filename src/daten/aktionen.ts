@@ -46,6 +46,14 @@ export async function legeOutfitsAn(neue: NeuesOutfit[]): Promise<string[]> {
 
 export const aendereOutfit = (id: string, angaben: Partial<OutfitAngaben>) => db.outfits.update(id, angaben)
 
+/** Ordnet das Outfit der Kategorie zu oder nimmt es wieder heraus */
+export const schalteKategorie = (outfitId: string, kategorieId: string) =>
+  db.outfits.where('id').equals(outfitId).modify((o) => {
+    o.kategorieIds = o.kategorieIds.includes(kategorieId)
+      ? o.kategorieIds.filter((k) => k !== kategorieId)
+      : [...o.kategorieIds, kategorieId]
+  })
+
 export async function ersetzeFoto(outfitId: string, bild: Bild) {
   const [foto, vorschau] = await Promise.all([bild.foto.arrayBuffer(), bild.vorschau.arrayBuffer()])
   await db.transaction('rw', db.outfits, db.fotos, db.vorschau, async () => {

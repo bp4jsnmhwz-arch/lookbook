@@ -17,6 +17,8 @@ interface Props {
 export function Blatt({ titel, schliesse, children, fuss, voll, gesperrt, ohneKopf }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const id = useId()
+  // Öffnet sich das Blatt unter dem Finger (langes Drücken), zählt dessen Loslassen nicht als Tipp.
+  const beruehrt = useRef(false)
   useEffect(() => {
     const d = ref.current!
     if (!d.open) d.showModal()
@@ -30,6 +32,12 @@ export function Blatt({ titel, schliesse, children, fuss, voll, gesperrt, ohneKo
       tabIndex={-1}
       className={voll ? 'blatt voll' : 'blatt'}
       aria-labelledby={id}
+      onPointerDownCapture={() => {
+        beruehrt.current = true
+      }}
+      onClickCapture={(e) => {
+        if (e.detail && !beruehrt.current) e.stopPropagation()
+      }}
       onCancel={(e) => {
         if (e.target !== ref.current) return
         e.preventDefault()

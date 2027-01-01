@@ -24,6 +24,7 @@ export type Aufgabe =
   | { art: 'speichern'; url: string; bild: Promise<Bild>; kamera: boolean; vorschlag?: string }
   | { art: 'import'; dateien: File[]; vorschlag?: string }
   | { art: 'bearbeiten'; outfitId: string }
+  | { art: 'zuordnen'; outfitId: string }
   | { art: 'backup' }
 
 export const aufgabe = speicher<Aufgabe | null>(null)

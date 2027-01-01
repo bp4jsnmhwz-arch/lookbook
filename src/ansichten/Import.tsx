@@ -7,12 +7,15 @@ import { Blatt, Frage } from '../teile/Blatt'
 import { KategorieWahl, WaermeWahl, useKategorien } from '../teile/Felder'
 import { aufgabe, fehlertext, melde } from '../zustand'
 
-interface Posten {
+interface Zuordnung {
+  kategorieIds: string[]
+  waerme?: Waerme
+}
+
+interface Posten extends Zuordnung {
   nr: number
   url: string
   bild: Bild
-  kategorieIds: string[]
-  waerme?: Waerme
 }
 
 export function Import({ dateien, vorschlag }: { dateien: File[]; vorschlag?: string }) {
@@ -24,12 +27,15 @@ export function Import({ dateien, vorschlag }: { dateien: File[]; vorschlag?: st
   const [laeuft, setLaeuft] = useState(false)
   const [fehler, setFehler] = useState<string>()
   const gesperrt = useRef(false)
+  /** Gilt „für alle“, also auch für Fotos, die erst noch gelesen werden */
+  const vorgabe = useRef<Zuordnung>({ kategorieIds: [] })
   const kategorien = useKategorien()
 
   // Nacheinander, damit das iPhone nie viele große Fotos zugleich im Speicher hält.
   useEffect(() => {
     let weg = false
     const urls: string[] = []
+    vorgabe.current = { kategorieIds: vorschlag ? [vorschlag] : [] }
     setPosten([])
     setGelesen(0)
     setUnlesbar(0)
@@ -40,7 +46,8 @@ export function Import({ dateien, vorschlag }: { dateien: File[]; vorschlag?: st
           if (weg) return
           const url = URL.createObjectURL(bild.vorschau)
           urls.push(url)
-          setPosten((p) => [...p, { nr, url, bild, kategorieIds: vorschlag ? [vorschlag] : [] }])
+          const zuordnung = vorgabe.current
+          setPosten((p) => [...p, { nr, url, bild, ...zuordnung }])
         } catch {
           if (weg) return
           setUnlesbar((n) => n + 1)
@@ -57,8 +64,10 @@ export function Import({ dateien, vorschlag }: { dateien: File[]; vorschlag?: st
   const schliesse = () => aufgabe.setze(null)
   const fertigGelesen = gelesen === dateien.length
   const gemeint = markiert.size ? posten.filter((p) => markiert.has(p.nr)) : posten
-  const aendere = (f: (p: Posten) => Partial<Posten>) =>
+  const aendere = (f: (z: Zuordnung) => Partial<Zuordnung>) => {
+    if (!markiert.size) vorgabe.current = { ...vorgabe.current, ...f(vorgabe.current) }
     setPosten((alle) => alle.map((p) => (!markiert.size || markiert.has(p.nr) ? { ...p, ...f(p) } : p)))
+  }
 
   // Was alle gemeinten Fotos teilen, erscheint als ausgewählt.
   const gemeinsame = (gemeint[0]?.kategorieIds ?? []).filter((k) => gemeint.every((p) => p.kategorieIds.includes(k)))

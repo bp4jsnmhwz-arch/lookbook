@@ -8,11 +8,15 @@ import { Chip } from '../teile/Felder'
 import { KategorieBlatt } from '../teile/KategorieBlatt'
 import { Leer } from '../teile/Kleinteile'
 import { Leiste } from '../teile/Leiste'
+import { useLangDruck } from '../teile/langdruck'
+import { aufgabe } from '../zustand'
 import { Betrachter, Gemischt } from './Betrachter'
 
 const Kachel = memo(function Kachel({ outfit, album }: { outfit: Outfit; album: string }) {
+  const lang = useLangDruck(() => aufgabe.setze({ art: 'zuordnen', outfitId: outfit.id }))
   return (
     <button
+      {...lang}
       className="kachel"
       onClick={() => zeigeOutfit(album, outfit.id)}
       aria-label={['Outfit', outfit.notiz, outfit.favorit && 'Favorit'].filter(Boolean).join(', ')}

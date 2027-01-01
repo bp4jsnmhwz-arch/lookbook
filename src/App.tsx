@@ -7,6 +7,7 @@ import { Import } from './ansichten/Import'
 import { Mehr } from './ansichten/Mehr'
 import { Speichern } from './ansichten/Speichern'
 import { Start } from './ansichten/Start'
+import { Zuordnen } from './ansichten/Zuordnen'
 import { useOrt } from './router'
 import { aufgabe, meldung } from './zustand'
 
@@ -19,6 +20,8 @@ function Aufgaben() {
       return <Import dateien={a.dateien} vorschlag={a.vorschlag} />
     case 'bearbeiten':
       return <Bearbeiten key={a.outfitId} outfitId={a.outfitId} />
+    case 'zuordnen':
+      return <Zuordnen key={a.outfitId} outfitId={a.outfitId} />
     case 'backup':
       return <BackupBlatt />
     default:

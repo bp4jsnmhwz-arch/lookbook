@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as a from '../src/daten/aktionen'
 import { backupFaellig, erstelleBackup, oeffneBackup, stelleWiederHer } from '../src/daten/backup'
 import { zielgroesse } from '../src/daten/bild'
+import { eingepasst, greife, KACHELFORMAT, ziehe } from '../src/daten/zuschnitt'
 import { alsTag, istTag, tageZwischen, vorWieLange } from '../src/daten/datum'
 import { db, LookbookDB, schreibe, STARTKATEGORIEN } from '../src/daten/db'
 
@@ -200,3 +201,49 @@ describe('Datenbank-Update', () => {
 })
 
 vi.setConfig({ testTimeout: 10_000 })
+
+describe('Zuschneiden', () => {
+  const flaeche = { b: 300, h: 400 }
+  const r = { x: 50, y: 50, b: 150, h: 200 }
+
+  it('passt das Albumformat mittig ein', () => {
+    expect(eingepasst({ x: 0, y: 0, b: 400, h: 300 }, KACHELFORMAT)).toEqual({ x: 87.5, y: 0, b: 225, h: 300 })
+  })
+
+  it('erkennt Ecke, Fläche und daneben', () => {
+    expect(greife(r, 55, 45, 28)).toEqual({ links: true, rechts: false, oben: true, unten: false })
+    expect(greife(r, 125, 150, 28)).toEqual({ links: false, rechts: false, oben: false, unten: false })
+    expect(greife(r, 290, 390, 28)).toBeNull()
+  })
+
+  it('bleibt bei jeder Bewegung im Foto, im Format und groß genug', () => {
+    const wahl = [true, false]
+    for (const links of wahl)
+      for (const oben of wahl)
+        for (const rechts of wahl)
+          for (const unten of wahl)
+            for (const dx of [-999, -40, 0, 25, 999])
+              for (const dy of [-999, -40, 0, 25, 999])
+                for (const format of [undefined, KACHELFORMAT]) {
+                  if ((links && rechts) || (oben && unten)) continue
+                  const n = ziehe(r, { links, oben, rechts, unten }, dx, dy, flaeche, 90, format)
+                  expect(n.x).toBeGreaterThanOrEqual(-1e-9)
+                  expect(n.y).toBeGreaterThanOrEqual(-1e-9)
+                  expect(n.x + n.b).toBeLessThanOrEqual(300 + 1e-9)
+                  expect(n.y + n.h).toBeLessThanOrEqual(400 + 1e-9)
+                  expect(Math.min(n.b, n.h)).toBeGreaterThanOrEqual(90 - 1e-9)
+                  if (format) expect(n.b / n.h).toBeCloseTo(format)
+                }
+  })
+})
+
+it('schaltet Kategorien einzeln um', async () => {
+  const id = await anlegen('x')
+  const k = (await db.kategorien.toArray())[0]!.id
+  const vorher = (await db.outfits.get(id))!.kategorieIds
+  await a.schalteKategorie(id, k)
+  const mit = (await db.outfits.get(id))!.kategorieIds
+  await a.schalteKategorie(id, k)
+  expect(mit.includes(k)).toBe(!vorher.includes(k))
+  expect([...(await db.outfits.get(id))!.kategorieIds].sort()).toEqual([...vorher].sort())
+})
