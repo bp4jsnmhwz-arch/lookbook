@@ -110,6 +110,16 @@ export async function benenneKategorieUm(id: string, name: string) {
   })
 }
 
+/** Speichert die Reihenfolge der Alben. Nicht genannte Kategorien rücken ans Ende. */
+export async function ordneKategorien(ids: string[]) {
+  await db.transaction('rw', db.kategorien, async () => {
+    const alle = await db.kategorien.orderBy('reihenfolge').toArray()
+    const platz = (k: Kategorie) => (ids.includes(k.id) ? ids.indexOf(k.id) : ids.length)
+    alle.sort((a, b) => platz(a) - platz(b))
+    await db.kategorien.bulkPut(alle.map((k, reihenfolge) => ({ ...k, reihenfolge })))
+  })
+}
+
 /** Tauscht den Platz mit dem Nachbarn. richtung: -1 nach vorn, 1 nach hinten */
 export async function verschiebeKategorie(id: string, richtung: -1 | 1) {
   await db.transaction('rw', db.kategorien, async () => {

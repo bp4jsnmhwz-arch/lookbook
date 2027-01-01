@@ -72,6 +72,14 @@ describe('Outfits', () => {
     const namen = (await db.kategorien.orderBy('reihenfolge').toArray()).map((k) => k.name)
     expect(namen).toEqual(STARTKATEGORIEN)
   })
+  it('speichert eine frei gewählte Reihenfolge, Unbekanntes ans Ende', async () => {
+    const k = (await db.kategorien.orderBy('reihenfolge').toArray()).map((x) => x.id)
+    await a.ordneKategorien([k[4]!, 'weg', k[1]!, k[0]!])
+    const neu = await db.kategorien.orderBy('reihenfolge').toArray()
+    expect(neu.map((x) => x.id)).toEqual([k[4], k[1], k[0], k[2], k[3]])
+    expect(neu.map((x) => x.reihenfolge)).toEqual([0, 1, 2, 3, 4])
+  })
+
   it('ändert die Reihenfolge der Kategorien', async () => {
     const k = await db.kategorien.orderBy('reihenfolge').toArray()
     await a.verschiebeKategorie(k[2]!.id, -1)

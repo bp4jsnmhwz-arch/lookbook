@@ -1,0 +1,117 @@
+// Alben auf der Startseite gedrückt halten und verschieben. Dazu: Sind die eigenen Schriften geladen?
+const { server, oeffne, testfotos, pruefer, bild, mediathek, DIST } = require('./hilfe.cjs')
+
+;(async () => {
+  const pruefe = pruefer('Anordnen')
+  const s = await server(() => DIST)
+  const { ctx, seite, fehler } = await oeffne({ colorScheme: 'light' })
+  seite.setDefaultTimeout(6000)
+  const knopf = (name) => seite.getByRole('button', { name, exact: true })
+  const cdp = await ctx.newCDPSession(seite)
+  const finger = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' || type === 'touchCancel' ? [] : [{ x, y }] })
+  const karte = (name) => seite.locator('.album[data-id]').filter({ hasText: name })
+  const mitte = async (name) => { const b = await karte(name).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2] }
+  /** Namen so, wie sie auf dem Schirm stehen: zeilenweise, links vor rechts */
+  const sichtbar = () => seite.locator('.album[data-id]').evaluateAll((l) => l.map((e) => [e.querySelector('.albumname span').textContent, e.offsetTop, e.offsetLeft]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(([n]) => n).join())
+  const gespeichert = () => seite.evaluate(async () => {
+    const db = await new Promise((ok) => { const r = indexedDB.open('lookbook'); r.onsuccess = () => ok(r.result) })
+    const l = await new Promise((ok) => { const r = db.transaction('kategorien').objectStore('kategorien').getAll(); r.onsuccess = () => ok(r.result) })
+    db.close(); return l.sort((a, b) => a.reihenfolge - b.reihenfolge).map((k) => k.name).join()
+  })
+  async function bewege(von, nach, schritte = 10) {
+    for (let i = 1; i <= schritte; i++) {
+      await finger('touchMove', von[0] + ((nach[0] - von[0]) * i) / schritte, von[1] + ((nach[1] - von[1]) * i) / schritte)
+      await seite.waitForTimeout(16)
+    }
+  }
+  const scrollStand = () => seite.locator('main').evaluate((m) => m.scrollTop)
+
+  await seite.goto(s.url)
+  await mediathek(seite).setInputFiles(await testfotos(7))
+  await seite.locator('dialog .kachel').nth(6).waitFor()
+  const waehle = (n) => seite.locator('dialog').getByRole('button', { name: n, exact: true }).tap()
+  const tippe = (i) => seite.locator('dialog .kachel').nth(i).tap()
+  await waehle('Elegant')
+  for (const i of [3, 4, 5]) await tippe(i)
+  await waehle('Arbeiten'); await seite.getByText('Auswahl aufheben').tap()
+  await tippe(6); await waehle('Sport'); await seite.getByText('Auswahl aufheben').tap()
+  await tippe(1); await tippe(2); await waehle('Cozy')
+  await seite.getByText('7 Outfits speichern').tap()
+  await seite.getByText('7 Outfits importiert').waitFor()
+  await seite.waitForTimeout(400)
+  await bild(seite, '50-start')
+  const schrift = await seite.evaluate(async () => { await document.fonts.ready; return [...document.fonts].map((f) => `${f.family}:${f.status}`).join() })
+  pruefe('Eigene Schriften sind geladen', /Young Serif"?:loaded/.test(schrift) && /Figtree"?:loaded/.test(schrift), schrift)
+  pruefe('Ausgangslage', (await sichtbar()) === 'Sport,Cozy,Elegant,Arbeiten,Casual', await sichtbar())
+
+  // Diagonal: Arbeiten an die erste Stelle
+  let von = await mitte('Arbeiten')
+  let nach = await mitte('Sport')
+  await finger('touchStart', ...von)
+  await seite.locator('.album.gezogen').waitFor()
+  await bewege(von, [nach[0] + 30, nach[1] + 50])
+  await seite.waitForTimeout(300)
+  await bild(seite, '51-ziehen')
+  const k = await karte('Arbeiten').boundingBox()
+  pruefe('Album folgt dem Finger', Math.hypot(k.x + k.width / 2 - nach[0] - 30, k.y + k.height / 2 - nach[1] - 50) < 3)
+  await finger('touchEnd')
+  await seite.waitForTimeout(400)
+  const soll = 'Arbeiten,Sport,Cozy,Elegant,Casual'
+  pruefe('Platz wird übernommen und gespeichert', (await sichtbar()) === soll && (await gespeichert()) === soll, `${await sichtbar()} | ${await gespeichert()}`)
+  pruefe('Loslassen öffnet das Album nicht', !seite.url().includes('album') && !(await seite.locator('.gezogen').count()))
+
+  // Wischen scrollt weiterhin und verschiebt nichts
+  von = await mitte('Cozy')
+  await finger('touchStart', ...von)
+  await bewege(von, [von[0], von[1] - 90], 6)
+  await seite.waitForTimeout(600)
+  const gescrollt = await scrollStand()
+  await finger('touchEnd')
+  pruefe('Wischen scrollt und verschiebt nichts', gescrollt > 30 && (await gespeichert()) === soll, `${gescrollt} px`)
+  await seite.waitForTimeout(400)
+  await seite.locator('main').evaluate((m) => m.scrollTo(0, 0))
+
+  // Am unteren Rand scrollt die Seite mit
+  von = await mitte('Arbeiten')
+  await finger('touchStart', ...von)
+  await seite.locator('.album.gezogen').waitFor()
+  await bewege(von, [110, 715])
+  for (let i = 0; i < 40 && (await scrollStand()) < 120; i++) await seite.waitForTimeout(50)
+  const mit = await scrollStand()
+  await seite.waitForTimeout(500)
+  await finger('touchEnd')
+  await seite.waitForTimeout(400)
+  pruefe('Scrollt am Rand mit, ganz nach hinten', mit >= 120 && (await gespeichert()).endsWith('Arbeiten'), `${mit} px, ${await gespeichert()}`)
+
+  // Unterbrechung, z. B. durch einen Anruf: nichts ändert sich
+  const vorher = await gespeichert()
+  await seite.locator('main').evaluate((m) => m.scrollTo(0, 0))
+  von = await mitte('Sport'); nach = await mitte('Cozy')
+  await finger('touchStart', ...von)
+  await seite.locator('.album.gezogen').waitFor()
+  await bewege(von, nach)
+  await finger('touchCancel')
+  await seite.waitForTimeout(300)
+  pruefe('Abbruch stellt die alte Reihenfolge her', (await sichtbar()) === vorher && (await gespeichert()) === vorher)
+
+  // Pfeile unter „Mehr“ wirken weiterhin, auch nach dem Ziehen
+  await knopf('Mehr').tap()
+  await seite.getByRole('button', { name: 'Kategorien' }).tap()
+  await knopf('Cozy nach vorn').tap()
+  await seite.waitForTimeout(200)
+  await bild(seite, '52-kategorien')
+  await knopf('Schließen').tap(); await knopf('Zurück').tap()
+  await seite.reload()
+  await karte('Cozy').waitFor()
+  pruefe('Nach Neustart bleibt die Reihenfolge', (await sichtbar()).startsWith('Cozy,Sport') && (await sichtbar()) === (await gespeichert()))
+  await karte('Cozy').tap()
+  await seite.getByRole('heading', { name: 'Cozy' }).waitFor()
+  await seite.locator('.raster .kachel img').first().waitFor()
+  await bild(seite, '53-album')
+  await knopf('Zurück').tap()
+  await seite.emulateMedia({ colorScheme: 'dark' })
+  await seite.waitForTimeout(300)
+  await bild(seite, '54-dunkel')
+  pruefe('Keine Fehler in der Konsole', !fehler.length, fehler.join(' | '))
+  await ctx.close(); s.zu(); pruefe.ende()
+})().catch((e) => { console.error(String(e).slice(0, 700), e.stack.match(/anordnen.cjs:\d+/)?.[0]); process.exit(1) })
